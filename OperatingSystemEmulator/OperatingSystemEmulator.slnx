@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="OSLib/OSLib.csproj" />
+  <Project Path="TestConsole/TestConsole.csproj" />
+</Solution>
