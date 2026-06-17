@@ -1,0 +1,51 @@
+root = true
+
+[*.cs]
+# Basic Formatting
+indent_size = 4
+tab_width = 4
+indent_style = space
+insert_final_newline = true
+
+# -------- REQUIRED RULES --------
+# Require braces
+csharp_prefer_braces = true:error
+
+# Require explicit types
+csharp_style_var_for_built_in_types = false:error
+csharp_style_var_when_type_is_apparent = false:error
+csharp_style_var_elsewhere = false:error
+
+# Require explicit casts
+dotnet_style_prefer_non_hidden_explicit_cast_in_source=true:error
+dotnet_style_prefer_foreach_explicit_cast_in_source=true:error
+
+# Require explicit naming
+dotnet_style_explicit_tuple_names = true:error
+dotnet_style_prefer_inferred_tuple_names = false:error
+dotnet_style_prefer_inferred_anonymous_type_member_names = false:error
+
+# -------- PREFERRED RULES --------
+# Prefer readonly
+dotnet_style_readonly_field = true:warning
+csharp_style_prefer_readonly_struct = true:warning
+csharp_style_prefer_readonly_struct_member = true:warning
+
+# Prefer file-scoped namespaces
+csharp_style_namespace_declarations = file_scoped:warning
+
+# Prefer target-typed new
+csharp_style_implicit_object_creation_when_type_is_apparent = true:warning
+
+# Null-checking preferences
+dotnet_style_coalesce_expression = true:warning
+dotnet_style_null_propagation = true:warning
+dotnet_style_prefer_is_null_check_over_reference_equality_method = true:warning
+csharp_style_prefer_null_check_over_type_check=true:warning
+
+# Pattern matching preferences
+csharp_style_pattern_matching_over_is_with_cast_check = true:warning
+csharp_style_pattern_matching_over_as_with_null_check = true:warning
+csharp_style_prefer_switch_expression = true:warning
+csharp_style_prefer_pattern_matching = true:warning
+csharp_style_prefer_not_pattern = true:warning
