@@ -1,4 +1,5 @@
 <Solution>
-  <Project Path="OSLib/OSLib.csproj" />
+  <Project Path="OperatingSystem/OperatingSystem.csproj" />
+  <Project Path="HardwareEmulator/HardwareEmulator.csproj" />
   <Project Path="TestConsole/TestConsole.csproj" />
 </Solution>
