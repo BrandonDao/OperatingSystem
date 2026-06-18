@@ -9,6 +9,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\HardwareEmulator\HardwareEmulator.csproj" />
+    <ProjectReference Include="..\OperatingSystem\OperatingSystem.csproj" />
   </ItemGroup>
 
 </Project>
