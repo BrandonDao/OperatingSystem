@@ -1,6 +1,6 @@
 namespace HardwareEmulator;
 
-public static class Extensions
+public static class MemoryAccessExtensions
 {
     public static byte ReadI8(this Memory<byte> memory, int relativeAddress)
         => memory.Span[relativeAddress];
