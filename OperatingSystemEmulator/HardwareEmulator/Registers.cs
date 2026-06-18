@@ -1,4 +1,5 @@
 using HardwareEmulator.Enums;
+using HardwareEmulator.Utility;
 
 namespace HardwareEmulator;
 
