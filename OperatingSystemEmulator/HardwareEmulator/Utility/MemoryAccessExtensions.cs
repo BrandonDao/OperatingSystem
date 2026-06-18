@@ -1,4 +1,4 @@
-namespace HardwareEmulator;
+namespace HardwareEmulator.Utility;
 
 public static class MemoryAccessExtensions
 {
