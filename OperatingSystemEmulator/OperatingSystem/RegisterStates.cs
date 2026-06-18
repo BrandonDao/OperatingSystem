@@ -5,50 +5,38 @@ namespace OperatingSystem;
 
 public class RegisterStates : MemoryBacked, IRegisters
 {
-    private readonly Memory<ushort> gprBackingMemory;
-    private readonly Memory<ushort> csrBackingMemory;
+    private readonly Memory<byte> gprBackingMemory;
+    private readonly Memory<byte> csrBackingMemory;
+
+    /*  Memory Layout
+        PC
+        GPRs
+        CSRs
+    */
 
     public RegisterStates(Hardware hardware, int startAddress)
-        : base(hardware.Memory, startAddress, IRegisters.TotalCount)
+        : base(hardware.Memory, startAddress, Constants.GPRCount + Enum.GetValues<CSR>().Length)
     {
-        gprBackingMemory = BackingMemory[..Constants.GPRCount];
-        csrBackingMemory = BackingMemory[Constants.GPRCount..];
+        const int gprOffset = 1;
+        const int csrOffset = gprOffset + Constants.GPRCount;
+        
+        gprBackingMemory = BackingMemory[1..gprOffset];
+        csrBackingMemory = BackingMemory[csrOffset..];
     }
 
-    public ushort this[int index]
-    {
-        get => gprBackingMemory.Span[index];
-        set => gprBackingMemory.Span[index] = value;
-    }
-
-    public PrivilegeMode KMode
-    {
-        get => (PrivilegeMode)csrBackingMemory.Span[0];
-        set => csrBackingMemory.Span[0] = (ushort)value;
-    }
-    public ushort KProcessPtr
-    {
-        get => csrBackingMemory.Span[1];
-        set => csrBackingMemory.Span[1] = value;
-    }
     public ushort PC
     {
-        get => csrBackingMemory.Span[2];
-        set => csrBackingMemory.Span[2] = value;
+        get => csrBackingMemory.ReadI16(0);
+        set => csrBackingMemory.WriteI16(0, value);
     }
-    public ushort TPC
+    public ushort this[GPR gprIndex]
     {
-        get => csrBackingMemory.Span[3];
-        set => csrBackingMemory.Span[3] = value;
+        get => gprBackingMemory.ReadI16((int)gprIndex);
+        set => gprBackingMemory.WriteI16((int)gprIndex, value);
     }
-    public ushort TVec
+    public ushort this[CSR csrIndex]
     {
-        get => csrBackingMemory.Span[4];
-        set => csrBackingMemory.Span[4] = value;
-    }
-    public TrapCause TCause
-    {
-        get => (TrapCause)csrBackingMemory.Span[5];
-        set => csrBackingMemory.Span[5] = (ushort)value;
+        get => csrBackingMemory.ReadI16((int)csrIndex);
+        set => csrBackingMemory.WriteI16((int)csrIndex, value);
     }
 }

@@ -1,0 +1,16 @@
+namespace HardwareEmulator;
+
+public static class Extensions
+{
+    public static byte ReadI8(this Memory<byte> memory, int relativeAddress)
+        => memory.Span[relativeAddress];
+        
+    public static ushort ReadI16(this Memory<byte> memory, int relativeAddress)
+        => (ushort)((memory.Span[relativeAddress] << 8) | memory.Span[relativeAddress + 1]);
+
+    public static void WriteI16(this Memory<byte> memory, int relativeAddress, ushort value)
+    {
+        memory.Span[relativeAddress] = (byte)((value >> 8) & 0xFF);
+        memory.Span[relativeAddress + 1] = (byte)(value & 0xFF);
+    }
+}

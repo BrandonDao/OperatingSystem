@@ -1,6 +1,6 @@
 namespace OperatingSystem;
 
-public abstract class MemoryBacked(ushort[] memory, int start, int length)
+public abstract class MemoryBacked(Memory<byte> memory, int start, int length)
 {
-    protected Memory<ushort> BackingMemory { get; } = new(memory, start, length);
+    protected Memory<byte> BackingMemory { get; } = memory.Slice(start, length);
 }

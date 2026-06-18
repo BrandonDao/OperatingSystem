@@ -8,7 +8,7 @@ public class OperatingSystem : IOperatingSystem
     // This would be actual assembly loaded into the system and pointed to by TVec
     public void HandleTrap(Hardware hardware)
     {
-        TrapCause cause = hardware.CPU.Registers.TCause;
+        TrapCause cause = (TrapCause)hardware.CPU.Registers[CSR.TCause];
 
         switch (cause)
         {
@@ -18,13 +18,25 @@ public class OperatingSystem : IOperatingSystem
                 throw new NotImplementedException();
         }
 
-        hardware.CPU.Registers.PC = hardware.CPU.Registers.TPC;
+        hardware.CPU.Registers.PC = hardware.CPU.Registers[CSR.TPC];
     }
+
+
+    // magic
+    public void LoadProgram(Hardware hardware, byte[] program)
+    {
+        int baseAddress = 0;
+        for (int i = 0; i < program.Length; i++)
+        {
+            hardware.Memory.Span[baseAddress + i] = program[i];
+        }
+    }
+
 
     private void HandleSystemCall(Hardware hardware)
     {
         SoftwareMappedRegisters softwareMappedRegisters = new(hardware.CPU.Registers);
-        SyscallID syscallID = (SyscallID)softwareMappedRegisters.Arguments.SyscallID;
+        SyscallID syscallID = (SyscallID)softwareMappedRegisters[ArgumentRegister.SyscallID];
 
         hardware.DebugLog.Log($"Handling system call: {Enum.GetName(syscallID)}");
 

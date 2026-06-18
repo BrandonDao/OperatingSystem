@@ -2,5 +2,6 @@ namespace HardwareEmulator.Enums;
 
 public enum SyscallID
 {
-    Dummy
+    Dummy,
+    Halt,
 }

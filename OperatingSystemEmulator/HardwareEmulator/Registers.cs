@@ -2,19 +2,27 @@ using HardwareEmulator.Enums;
 
 namespace HardwareEmulator;
 
-public class Registers() : IRegisters
+public class Registers : IRegisters
 {
-    protected Memory<ushort> GPRs = new ushort[Constants.GPRCount];
+    private Memory<ushort> GPRs;
+    private Dictionary<CSR, ushort> CSRs { get; }
 
-    public ushort this[int index]
+    public Registers()
     {
-        get => GPRs.Span[index];
-        set => GPRs.Span[index] = value;
+        GPRs = new ushort[Constants.GPRCount];
+        CSRs = Enum.GetValues<CSR>().ToDictionary(csr => csr, csr => (ushort)0);
     }
 
-    public ushort KProcessPtr { get; set; }
     public ushort PC { get; set; }
-    public ushort TPC { get; set; }
-    public ushort TVec { get; set; }
-    public TrapCause TCause { get; set; }
+
+    public ushort this[CSR csrIndex]
+    {
+        get => CSRs[csrIndex];
+        set => CSRs[csrIndex] = value;
+    }
+    public ushort this[GPR gprIndex]
+    {
+        get => GPRs.Span[(int)gprIndex];
+        set => GPRs.Span[(int)gprIndex] = value;
+    }
 }
