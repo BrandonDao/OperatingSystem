@@ -1,3 +1,5 @@
+using HardwareEmulator.Enums;
+
 namespace HardwareEmulator;
 
 public class CPU
@@ -8,7 +10,7 @@ public class CPU
         get => mode == PrivilegeMode.Invalid
             ? throw new NotImplementedException("CPU mode wasn't initialized!")
             : mode;
-        
+
         private set => mode = value;
     }
     public Registers Registers { get; } = new();

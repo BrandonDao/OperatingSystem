@@ -1,4 +1,5 @@
 ﻿using HardwareEmulator;
+using HardwareEmulator.Enums;
 using OperatingSystem;
 
 namespace TestConsole;
@@ -26,10 +27,10 @@ internal class Program
         hardware.Increment(gpr: 1);
         hardware.Increment(gpr: 1);
         hardware.Increment(gpr: 1);
-        
+
         hardware.JumpIfGreaterThan10(1, 0x1000);
         registers.Arguments.SyscallID = (ushort)SyscallID.Dummy;
-        
+
         hardware.SysCall();
         hardware.Nop();
 

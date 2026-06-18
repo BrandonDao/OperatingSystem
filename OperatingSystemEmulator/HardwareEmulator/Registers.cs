@@ -1,3 +1,5 @@
+using HardwareEmulator.Enums;
+
 namespace HardwareEmulator;
 
 public class Registers() : IRegisters

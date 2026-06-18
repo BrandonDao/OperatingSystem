@@ -1,4 +1,5 @@
 using HardwareEmulator;
+using HardwareEmulator.Enums;
 
 namespace OperatingSystem;
 

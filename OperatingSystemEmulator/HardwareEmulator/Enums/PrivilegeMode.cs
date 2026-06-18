@@ -1,4 +1,4 @@
-namespace HardwareEmulator;
+namespace HardwareEmulator.Enums;
 
 public enum PrivilegeMode : ushort
 {

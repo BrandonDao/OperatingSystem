@@ -1,4 +1,4 @@
-namespace HardwareEmulator;
+namespace HardwareEmulator.Enums;
 
 [Flags]
 public enum TrapCause : ushort
