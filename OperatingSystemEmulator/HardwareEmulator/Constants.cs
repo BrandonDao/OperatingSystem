@@ -6,7 +6,7 @@ public static class Constants
     /// Measured in bytes
     /// </summary>
     public const int InstructionSize = 4;
-    
+
     /// <summary>
     /// Measured in bytes
     /// </summary>

@@ -19,7 +19,7 @@ public class RegisterStates : MemoryBacked, IRegisters
     {
         const int gprOffset = 1;
         const int csrOffset = gprOffset + Constants.GPRCount;
-        
+
         gprBackingMemory = BackingMemory[1..gprOffset];
         csrBackingMemory = BackingMemory[csrOffset..];
     }

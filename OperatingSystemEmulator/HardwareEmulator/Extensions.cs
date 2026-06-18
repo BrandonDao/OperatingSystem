@@ -4,7 +4,7 @@ public static class Extensions
 {
     public static byte ReadI8(this Memory<byte> memory, int relativeAddress)
         => memory.Span[relativeAddress];
-        
+
     public static ushort ReadI16(this Memory<byte> memory, int relativeAddress)
         => (ushort)((memory.Span[relativeAddress] << 8) | memory.Span[relativeAddress + 1]);
 

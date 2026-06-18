@@ -34,7 +34,7 @@ internal class Program
 
         // ________ Program ________
 
-        while(true)
+        while (true)
         {
             hardware.ExecuteInstruction();
         }
