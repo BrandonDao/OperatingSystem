@@ -38,7 +38,7 @@ public class OperatingSystem : IOperatingSystem
         SoftwareMappedRegisters softwareMappedRegisters = new(hardware.CPU.Registers);
         SyscallID syscallID = (SyscallID)softwareMappedRegisters[ArgumentRegister.SyscallID];
 
-        hardware.DebugLog.Log($"Handling system call: {Enum.GetName(syscallID)}");
+        hardware.DebugLogger.Log($"Handling system call: {Enum.GetName(syscallID)}");
 
         ;
 

@@ -44,7 +44,7 @@ public partial class Hardware
 
     public void SetCSR(CSR csr, ushort value)
     {
-        DebugLog.Log($"Attempting to set CSR {csr} to 0x{value:X4}");
+        DebugLogger.Log($"Attempting to set CSR {csr} to 0x{value:X4}");
         if (CPU.Mode == PrivilegeMode.User)
         {
             TriggerTrap(TrapCause.IllegalInstruction);
@@ -55,25 +55,25 @@ public partial class Hardware
     public void Set(GPR gpr, ushort value)
     {
         CPU.Registers[gpr] = value;
-        DebugLog.Log($"{gpr} set to 0x{value:X4}");
+        DebugLogger.Log($"{gpr} set to 0x{value:X4}");
     }
     public void Increment(GPR gpr)
     {
         CPU.Registers[gpr]++;
-        DebugLog.Log($"{gpr} incremented; is now 0x{CPU.Registers[gpr]:X4}");
+        DebugLogger.Log($"{gpr} incremented; is now 0x{CPU.Registers[gpr]:X4}");
     }
     public void JumpIfLT10(GPR condition, ushort jumpAddress)
     {
         if (CPU.Registers[condition] < 10)
         {
-            DebugLog.Log($"Jumping to 0x{jumpAddress:X4} because {condition} is less than 10");
+            DebugLogger.Log($"Jumping to 0x{jumpAddress:X4} because {condition} is less than 10");
             CPU.Registers.PC = (ushort)(jumpAddress - Constants.InstructionSize); // Adjust for the next instruction
         }
         else
         {
-            DebugLog.Log($"Not jumping because {condition} is not less than 10");
+            DebugLogger.Log($"Not jumping because {condition} is not less than 10");
         }
     }
-    public void Nop() => DebugLog.Log("NOP executed");
+    public void Nop() => DebugLogger.Log("NOP executed");
     public void SysCall() => TriggerTrap(TrapCause.SysCall);
 }

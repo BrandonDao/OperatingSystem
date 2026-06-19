@@ -10,27 +10,27 @@ public partial class Hardware
 {
     public IOperatingSystem OS { get; }
 
-    public DebugLog DebugLog { get; }
+    public DebugLogger DebugLogger { get; }
 
     public CPU CPU { get; } = new();
     public Memory<byte> Memory { get; } = new byte[Constants.MemorySize];
 
-    public Hardware(IOperatingSystem os)
+    public Hardware(IOperatingSystem os, ILogOutput logOutput)
     {
         OS = os;
-        DebugLog = new DebugLog(this);
+        DebugLogger = new DebugLogger(this, logOutput);
     }
 
-    public Hardware(string operatingSystemAssemblyPath)
-        : this(LoadOperatingSystem(operatingSystemAssemblyPath)) { }
-    public Hardware(string operatingSystemAssemblyPath, string operatingSystemTypeName)
-        : this(LoadOperatingSystem(operatingSystemAssemblyPath, operatingSystemTypeName)) { }
+    public Hardware(string operatingSystemAssemblyPath, ILogOutput logOutput)
+        : this(LoadOperatingSystem(operatingSystemAssemblyPath), logOutput) { }
+    public Hardware(string operatingSystemAssemblyPath, string operatingSystemTypeName, ILogOutput logOutput)
+        : this(LoadOperatingSystem(operatingSystemAssemblyPath, operatingSystemTypeName), logOutput) { }
 
 
     public void TriggerTrap(TrapCause cause)
     {
         CPU.Registers[CSR.TCause] = (ushort)cause;
-        DebugLog.Log($"Trap triggered: {cause}");
+        DebugLogger.Log($"Trap triggered: {cause}");
 
         CPU.Registers[CSR.TPC] = CPU.Registers.PC;
         CPU.Registers.PC = CPU.Registers[CSR.TVec];
