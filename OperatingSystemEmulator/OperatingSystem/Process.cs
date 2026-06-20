@@ -1,50 +1,45 @@
 ﻿using HardwareEmulator;
+using HardwareEmulator.Utility;
 
 namespace OperatingSystem;
 
-// public class KernelSpace(Hardware hardware, int startAddress)
-// {
-//     public const int StackSize = Constants.KernelStackSize;
-//     public const int Size = 2 + StackSize + IRegisters.TotalCount;
+public class ProcessControlBlock : MemoryBacked
+{
+    public const ushort HeaderSize = 5;
+    public static ushort TotalSize { get; } = (ushort)(5 + RegisterStates.Size);
 
-//     public ushort UserSpaceAddress => BackingMemory.Span[0];
-//     public ushort UserSpaceSize => BackingMemory.Span[1];
+    /// <summary>
+    /// Process ID -- also functions as the address of the Process Control Block
+    /// </summary>
+    public ushort PID
+    {
+        get => BackingMemory.ReadI16(0);
+        set => BackingMemory.WriteI16(0, value);
+    }
+    public ushort ParentPID
+    {
+        get => BackingMemory.ReadI16(2);
+        set => BackingMemory.WriteI16(2, value);
+    }
+    public ProcessStatus Status
+    {
+        get => (ProcessStatus)BackingMemory.ReadI8(4);
+        set => BackingMemory.WriteI8(4, (byte)value);
+    }
 
+    public RegisterStates RegisterStates { get; }
 
+    public ProcessControlBlock(Hardware hardware, ushort startAddress)
+        : base(hardware.Memory, startAddress, length: TotalSize)
+    {
+        PID = startAddress;
+        ParentPID = PID;
+        Status = ProcessStatus.Runnable;
+        RegisterStates = new RegisterStates(hardware, startAddress + HeaderSize);
+    }
 
-//     public RegisterStates Registers { get; } = new(hardware, startAddress + 2);
-
-//     Memory<ushort> BackingMemory { get; } = new(hardware.Memory, startAddress, Size);
-// }
-
-// public class UserSpace(Hardware hardware, int startAddress, int size)
-// {
-//     public Memory<ushort> BackingMemory { get; } = new(hardware.Memory, startAddress, size);
-
-// }
-
-// public class Process(Hardware hardware, int kernelSpaceAddress, int userSpaceSize)
-// {
-//     private readonly Hardware hardware = hardware;
-
-//     public KernelSpace KernelSpace { get; } = new(hardware, kernelSpaceAddress);
-//     public UserSpace UserSpace { get; } = new UserSpace(
-//             hardware,
-//             startAddress: kernelSpaceAddress + KernelSpace.Size,
-//             size: userSpaceSize);
-
-//     public void SaveState() => CopyRegisters(hardware.CPU.Registers, KernelSpace.Registers);
-//     public void LoadState() => CopyRegisters(KernelSpace.Registers, hardware.CPU.Registers);
-//     private static void CopyRegisters(IRegisters source, IRegisters destination)
-//     {
-//         destination.KProcessPtr = source.KProcessPtr;
-//         destination.PC = source.PC;
-//         destination.TVec = source.TVec;
-//         destination.TCause = source.TCause;
-
-//         for (int i = 0; i < Constants.GPRCount; i++)
-//         {
-//             destination[i] = source[i];
-//         }
-//     }
-// }
+    public void SaveState(Hardware hardware)
+        => RegisterStates.CopyState(hardware.CPU.Registers, RegisterStates);
+    public void LoadState(Hardware hardware)
+        => RegisterStates.CopyState(RegisterStates, hardware.CPU.Registers);
+}

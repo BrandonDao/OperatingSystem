@@ -12,6 +12,11 @@ public class SoftwareMappedRegisters(Registers registers)
         get => registers[(GPR)argumentIndex];
         set => registers[(GPR)argumentIndex] = value;
     }
+    public ushort this[MiscRegister miscRegister]
+    {
+        get => registers[(GPR)miscRegister];
+        set => registers[(GPR)miscRegister] = value;
+    }
 
     // Forwarding Properties
     public ushort PC { get => registers.PC; set => registers.PC = value; }

@@ -6,6 +6,8 @@ namespace OperatingSystem;
 
 public class RegisterStates : MemoryBacked, IRegisters
 {
+    public static ushort Size { get; } = (ushort)(2 * (Constants.GPRCount + Enum.GetValues<CSR>().Length));
+
     private readonly Memory<byte> gprBackingMemory;
     private readonly Memory<byte> csrBackingMemory;
 
@@ -16,12 +18,14 @@ public class RegisterStates : MemoryBacked, IRegisters
     */
 
     public RegisterStates(Hardware hardware, int startAddress)
-        : base(hardware.Memory, startAddress, Constants.GPRCount + Enum.GetValues<CSR>().Length)
+        : base(hardware.Memory,
+               startAddress,
+               length: Size)
     {
-        const int gprOffset = 1;
-        const int csrOffset = gprOffset + Constants.GPRCount;
+        const ushort gprOffset = 2 * 1; // PC takes up 2 bytes
+        const ushort csrOffset = gprOffset + 2 * Constants.GPRCount;
 
-        gprBackingMemory = BackingMemory[1..gprOffset];
+        gprBackingMemory = BackingMemory[gprOffset..csrOffset];
         csrBackingMemory = BackingMemory[csrOffset..];
     }
 
@@ -39,5 +43,24 @@ public class RegisterStates : MemoryBacked, IRegisters
     {
         get => csrBackingMemory.ReadI16((int)csrIndex);
         set => csrBackingMemory.WriteI16((int)csrIndex, value);
+    }
+    public ushort this[MiscRegister miscIndex]
+    {
+        get => this[(GPR)miscIndex];
+        set => this[(GPR)miscIndex] = value;
+    }
+
+    public static void CopyState(IRegisters source, IRegisters destination)
+    {
+        destination.PC = source.PC;
+
+        for (int i = 0; i < Constants.GPRCount; i++)
+        {
+            destination[(GPR)i] = source[(GPR)i];
+        }
+        foreach (CSR csr in Enum.GetValues<CSR>())
+        {
+            destination[csr] = source[csr];
+        }
     }
 }

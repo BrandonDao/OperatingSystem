@@ -5,5 +5,4 @@ public enum CSR
     TPC,
     TVec,
     TCause,
-    KProcessPtr
 }

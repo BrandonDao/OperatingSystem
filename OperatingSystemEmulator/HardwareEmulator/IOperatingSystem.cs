@@ -2,8 +2,10 @@ namespace HardwareEmulator;
 
 public interface IOperatingSystem
 {
-    void HandleTrap(Hardware hardware);
+    static abstract IOperatingSystem Create(Hardware hardware);
+
+    void HandleTrap();
 
     // Magic:
-    void LoadProgram(Hardware hardware, byte[] program);
+    void SpawnProcess(byte[] program);
 }

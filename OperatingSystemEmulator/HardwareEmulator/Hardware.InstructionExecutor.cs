@@ -62,16 +62,21 @@ public partial class Hardware
         CPU.Registers[gpr]++;
         DebugLogger.Log($"{gpr} incremented; is now 0x{CPU.Registers[gpr]:X4}");
     }
+    public void Jump(ushort address)
+    {
+        DebugLogger.Log($"Jumping to 0x{address:X4}");
+        CPU.Registers.PC = (ushort)(address - Constants.InstructionSize);
+    }
     public void JumpIfLT10(GPR condition, ushort jumpAddress)
     {
         if (CPU.Registers[condition] < 10)
         {
-            DebugLogger.Log($"Jumping to 0x{jumpAddress:X4} because {condition} is less than 10");
-            CPU.Registers.PC = (ushort)(jumpAddress - Constants.InstructionSize); // Adjust for the next instruction
+            DebugLogger.Log($"JLT10 Magic: {condition} is less than 10");
+            Jump(jumpAddress);
         }
         else
         {
-            DebugLogger.Log($"Not jumping because {condition} is not less than 10");
+            DebugLogger.Log($"JLT10 Magic: Not jumping because {condition} is not less than 10");
         }
     }
     public void Nop() => DebugLogger.Log("NOP executed");
