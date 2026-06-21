@@ -18,7 +18,7 @@ public sealed class JumpIfLessThan10Instruction(byte register, string label) : I
         }
 
         return [
-            (byte)OpCodes.JLT10,
+            (byte)OpCode.JLT10,
             Register,
             (byte)(address >> 8),
             (byte)(address & 0xFF),

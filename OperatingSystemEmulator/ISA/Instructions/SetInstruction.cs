@@ -15,7 +15,7 @@ public sealed class SetInstruction(byte register, ushort immediate) : IInstructi
         _ = resolvedLabels;
 
         return [
-            (byte)OpCodes.SET,
+            (byte)OpCode.SET,
             Register,
             (byte)(Immediate >> 8),
             (byte)(Immediate & 0xFF),

@@ -1,6 +1,6 @@
 namespace ISA;
 
-public enum OpCodes : byte
+public enum OpCode : byte
 {
     NOP = 0x00,
     SET = 0x40,

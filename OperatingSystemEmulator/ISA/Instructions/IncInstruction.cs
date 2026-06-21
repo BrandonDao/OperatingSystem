@@ -13,7 +13,7 @@ public sealed class IncInstruction(byte register) : IInstruction
         _ = resolvedLabels;
 
         return [
-            (byte)OpCodes.INC,
+            (byte)OpCode.INC,
             Register,
             0xBD,
             0xBD,

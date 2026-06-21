@@ -11,7 +11,7 @@ public sealed class SyscallInstruction : IInstruction
         _ = resolvedLabels;
 
         return [
-            (byte)OpCodes.SYSCALL,
+            (byte)OpCode.SYSCALL,
             0xBD,
             0xBD,
             0xBD,

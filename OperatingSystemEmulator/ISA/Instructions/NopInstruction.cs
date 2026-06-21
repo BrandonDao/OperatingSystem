@@ -11,7 +11,7 @@ public sealed class NopInstruction : IInstruction
         _ = resolvedLabels;
 
         return [
-            (byte)OpCodes.NOP,
+            (byte)OpCode.NOP,
             0xBD,
             0xBD,
             0xBD,
