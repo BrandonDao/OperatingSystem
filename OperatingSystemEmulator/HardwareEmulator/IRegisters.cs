@@ -1,4 +1,5 @@
 using HardwareEmulator.Enums;
+using ISA;
 
 namespace HardwareEmulator;
 

@@ -1,5 +1,3 @@
-using ISA;
-
 namespace ISA.Instructions;
 
 public sealed class SetCsrInstruction(byte csrIndex, ushort immediate) : IInstruction
@@ -7,8 +5,6 @@ public sealed class SetCsrInstruction(byte csrIndex, ushort immediate) : IInstru
     public byte CsrIndex { get; } = csrIndex;
 
     public ushort Immediate { get; } = immediate;
-
-    public int SizeInBytes => IInstruction.Size;
 
     public byte[] Encode(Dictionary<string, ushort> resolvedLabels)
     {

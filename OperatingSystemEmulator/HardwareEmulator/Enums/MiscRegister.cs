@@ -1,3 +1,5 @@
+using ISA;
+
 namespace HardwareEmulator.Enums;
 
 public enum MiscRegister : byte

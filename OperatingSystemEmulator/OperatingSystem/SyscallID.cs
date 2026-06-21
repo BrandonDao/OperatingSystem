@@ -1,4 +1,4 @@
-namespace HardwareEmulator.Enums;
+namespace OperatingSystem;
 
 public enum SyscallID
 {

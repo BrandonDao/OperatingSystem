@@ -1,5 +1,6 @@
 using HardwareEmulator;
 using HardwareEmulator.Enums;
+using ISA;
 
 namespace OperatingSystem;
 

@@ -1,5 +1,3 @@
-using ISA;
-
 namespace ISA.Instructions;
 
 public sealed class JumpIfLessThan10Instruction(byte register, string label) : IInstruction
@@ -7,8 +5,6 @@ public sealed class JumpIfLessThan10Instruction(byte register, string label) : I
     public byte Register { get; } = register;
 
     public string Label { get; } = label;
-
-    public int SizeInBytes => IInstruction.Size;
 
     public byte[] Encode(Dictionary<string, ushort> resolvedLabels)
     {

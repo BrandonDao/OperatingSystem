@@ -1,5 +1,6 @@
 using HardwareEmulator.Enums;
 using HardwareEmulator.Utility;
+using ISA;
 
 namespace HardwareEmulator;
 
@@ -8,28 +9,28 @@ public partial class Hardware
     public void ExecuteInstruction()
     {
         ushort pc = CPU.Registers.PC;
-        Opcode opCode = (Opcode)Memory.Span[pc];
+        OpCode opCode = (OpCode)Memory.Span[pc];
 
         switch (opCode)
         {
-            case Opcode.NOP:
+            case OpCode.NOP:
                 Nop();
                 break;
 
-            case Opcode.SET:
+            case OpCode.SET:
                 Set(gpr: (GPR)Memory.ReadI8(pc + 1),
                     value: Memory.ReadI16(pc + 2));
                 break;
 
-            case Opcode.INC:
+            case OpCode.INC:
                 Increment(gpr: (GPR)Memory.ReadI8(pc + 1));
                 break;
 
-            case Opcode.SYSCALL:
+            case OpCode.SYSCALL:
                 SysCall();
                 break;
 
-            case Opcode.JumpIfLT10:
+            case OpCode.JLT10:
                 JumpIfLT10(
                     condition: (GPR)Memory.ReadI8(pc + 1),
                     jumpAddress: Memory.ReadI16(pc + 2)
