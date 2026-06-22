@@ -2,8 +2,6 @@
 using System.Runtime.Loader;
 using HardwareEmulator;
 using HardwareEmulator.Utility;
-using ISA;
-using OperatingSystem;
 
 namespace TestConsole;
 
@@ -25,27 +23,12 @@ internal class Program
         hardware.LoadOperatingSystem(operatingSystem);
         Console.WriteLine($"Loaded OS: {operatingSystem.GetType().FullName}");
 
+        byte[] testProgram1 = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "Programs", "build", "Test.bin"));
+        byte[] testProgram2 = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "Programs", "build", "Test2.bin"));
+
         // More magic:
-        hardware.OS?.SpawnProcess(
-            program: [
-                (byte)OpCode.NOP, 0x00, 0x00, 0x00,
-                (byte)OpCode.SET, 0x01, 0x00, 0x05,
-                (byte)OpCode.INC, 0x01, 0x00, 0x00,
-                (byte)OpCode.JLT10, 0x01, 0x00, 0x08,
-                (byte)OpCode.SET, 0x11, 0x00, (byte)SyscallID.Halt,
-                (byte)OpCode.SYSCALL, 0x00, 0x00, 0x00
-            ]);
-        hardware.OS?.SpawnProcess(
-            program: [  // Hardcoded with 0xF0 as the base address
-                (byte)OpCode.SET, 0x01, 0x00, 0x05,
-                (byte)OpCode.INC, 0x01, 0x00, 0x00,
-                (byte)OpCode.NOP, 0x00, 0x00, 0x00,
-                (byte)OpCode.NOP, 0x00, 0x00, 0x00,
-                (byte)OpCode.NOP, 0x00, 0x00, 0x00,
-                (byte)OpCode.JLT10, 0x01, 0x00, 0xF4,
-                (byte)OpCode.SET, 0x11, 0x00, (byte)SyscallID.Halt,
-                (byte)OpCode.SYSCALL, 0x00, 0x00, 0x00
-            ]);
+        hardware.OS?.SpawnProcess(testProgram1);
+        hardware.OS?.SpawnProcess(testProgram2);
 
         while (true)
         {
