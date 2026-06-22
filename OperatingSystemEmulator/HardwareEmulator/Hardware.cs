@@ -30,7 +30,7 @@ public partial class Hardware
 
     public void TriggerTrap(TrapCause cause)
     {
-        if(OS is null)
+        if (OS is null)
         {
             throw new InvalidOperationException("No operating system loaded.");
         }

@@ -27,7 +27,7 @@ public class Scheduler(Hardware hardware) : IScheduler
         ProcessControlBlock? nextProcess = processesByPID.Values
             .FirstOrDefault(p => p.Status == ProcessStatus.Runnable)
         ?? throw new InvalidOperationException("No ready processes available.");
-        
+
         return nextProcess;
     }
 }
@@ -85,7 +85,7 @@ public class OperatingSystem : IOperatingSystem
             hardware.Memory.Span[baseAddress + i] = program[i];
         }
 
-        if(process.PID == Constants.KSpaceBaseAddress)
+        if (process.PID == Constants.KSpaceBaseAddress)
         {
             process.LoadState(hardware);
         }
@@ -103,7 +103,7 @@ public class OperatingSystem : IOperatingSystem
         ProcessControlBlock currentProcess = processesByPID[mappedRegisters[MiscRegister.ProcessPointer]];
         ProcessControlBlock nextProcess = scheduler.PickNextProcess(processesByPID);
 
-        if(currentProcess.PID == nextProcess.PID)
+        if (currentProcess.PID == nextProcess.PID)
         {
             hardware.DebugLogger.Log($"Continuing to run process {currentProcess.PID}");
             return;
