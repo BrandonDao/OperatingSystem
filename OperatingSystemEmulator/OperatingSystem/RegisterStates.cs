@@ -45,7 +45,7 @@ public class RegisterStates : MemoryBacked, IRegisters
         get => csrBackingMemory.ReadI16((int)csrIndex);
         set => csrBackingMemory.WriteI16((int)csrIndex, value);
     }
-    public ushort this[MiscRegister miscIndex]
+    public ushort this[ABIRegister miscIndex]
     {
         get => this[(GPR)miscIndex];
         set => this[(GPR)miscIndex] = value;

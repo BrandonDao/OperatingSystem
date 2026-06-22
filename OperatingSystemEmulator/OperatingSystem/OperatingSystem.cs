@@ -17,7 +17,7 @@ public class Scheduler(Hardware hardware) : IScheduler
 
     public ProcessControlBlock PickNextProcess(Dictionary<ushort, ProcessControlBlock> processesByPID)
     {
-        ushort currentPID = mappedRegisters[MiscRegister.ProcessPointer];
+        ushort currentPID = mappedRegisters[ABIRegister.ProcessPointer];
         if (!processesByPID.TryGetValue(currentPID, out ProcessControlBlock? currentProcess))
         {
             throw new InvalidOperationException("Current process not found.");
@@ -78,7 +78,7 @@ public class OperatingSystem : IOperatingSystem
         process.RegisterStates.PC = baseAddress;
 
         processesByPID.Add(process.PID, process);
-        process.RegisterStates[MiscRegister.ProcessPointer] = process.PID;
+        process.RegisterStates[ABIRegister.ProcessPointer] = process.PID;
 
         for (int i = 0; i < program.Length; i++)
         {
@@ -100,7 +100,7 @@ public class OperatingSystem : IOperatingSystem
 
     private void SwitchContext()
     {
-        ProcessControlBlock currentProcess = processesByPID[mappedRegisters[MiscRegister.ProcessPointer]];
+        ProcessControlBlock currentProcess = processesByPID[mappedRegisters[ABIRegister.ProcessPointer]];
         ProcessControlBlock nextProcess = scheduler.PickNextProcess(processesByPID);
 
         if (currentProcess.PID == nextProcess.PID)
@@ -123,7 +123,7 @@ public class OperatingSystem : IOperatingSystem
         switch (syscallID)
         {
             case SyscallID.Halt:
-                FinishProcess(processesByPID[mappedRegisters[MiscRegister.ProcessPointer]]);
+                FinishProcess(processesByPID[mappedRegisters[ABIRegister.ProcessPointer]]);
                 break;
 
             default:

@@ -26,6 +26,8 @@ public partial class Hardware
         CPU.SetMode(PrivilegeMode.Kernel);
         SetCSR(CSR.TVec, 0xBDA0);
         CPU.SetMode(PrivilegeMode.User);
+
+        OS.Boot();
     }
 
     public void TriggerTrap(TrapCause cause)

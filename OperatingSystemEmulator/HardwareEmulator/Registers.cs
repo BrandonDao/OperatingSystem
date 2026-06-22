@@ -6,8 +6,8 @@ namespace HardwareEmulator;
 
 public class Registers : IRegisters
 {
-    private Memory<ushort> GPRs;
-    private Dictionary<CSR, ushort> CSRs { get; }
+    private readonly Memory<ushort> GPRs;
+    private readonly Dictionary<CSR, ushort> CSRs;
 
     public Registers()
     {

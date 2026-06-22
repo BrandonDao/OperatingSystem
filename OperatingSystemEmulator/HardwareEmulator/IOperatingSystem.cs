@@ -6,6 +6,5 @@ public interface IOperatingSystem
 
     void HandleTrap();
 
-    // Magic:
-    void SpawnProcess(byte[] program);
+    void Boot();
 }

@@ -13,7 +13,7 @@ public class SoftwareMappedRegisters(Registers registers)
         get => registers[(GPR)argumentIndex];
         set => registers[(GPR)argumentIndex] = value;
     }
-    public ushort this[MiscRegister miscRegister]
+    public ushort this[ABIRegister miscRegister]
     {
         get => registers[(GPR)miscRegister];
         set => registers[(GPR)miscRegister] = value;

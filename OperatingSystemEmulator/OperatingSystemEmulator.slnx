@@ -1,7 +1,8 @@
 <Solution>
   <Project Path="ISA/ISA.csproj" />
-  <Project Path="OperatingSystem/OperatingSystem.csproj" />
+  <!-- <Project Path="OperatingSystem/OperatingSystem.csproj" /> -->
   <Project Path="Assembler/Assembler.csproj" />
   <Project Path="HardwareEmulator/HardwareEmulator.csproj" />
+  <Project Path="PrototypeOS/PrototypeOS.csproj" />
   <Project Path="TestConsole/TestConsole.csproj" />
 </Solution>
