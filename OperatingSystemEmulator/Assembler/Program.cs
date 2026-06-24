@@ -17,7 +17,7 @@ public class Program
         {
             byte[] assembledCode = Assembler.Assemble(sourceFile, 0);
             File.WriteAllBytes(outputFile, assembledCode);
-            Console.WriteLine("Assembly completed successfully.");
+            Console.WriteLine($"Assembled successfully\n - Source: {sourceFile}\n - Output: {outputFile}");
         }
         catch (Exception ex)
         {
