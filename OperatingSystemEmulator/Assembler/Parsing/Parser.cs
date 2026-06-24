@@ -1,5 +1,4 @@
 using Assembler.Lexing;
-using ISA.Instructions;
 
 namespace Assembler.Parsing;
 

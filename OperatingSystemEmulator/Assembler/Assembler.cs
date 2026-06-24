@@ -1,7 +1,7 @@
 using Assembler.Encoding;
+using Assembler.Instructions;
 using Assembler.Lexing;
 using Assembler.Parsing;
-using ISA.Instructions;
 
 namespace Assembler;
 

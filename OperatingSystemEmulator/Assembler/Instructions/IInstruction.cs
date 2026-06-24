@@ -1,4 +1,4 @@
-namespace ISA.Instructions;
+namespace Assembler.Instructions;
 
 public interface IInstruction
 {

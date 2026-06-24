@@ -1,4 +1,6 @@
-namespace ISA.Instructions;
+using ISA;
+
+namespace Assembler.Instructions;
 
 public sealed class SyscallInstruction : IInstruction
 {

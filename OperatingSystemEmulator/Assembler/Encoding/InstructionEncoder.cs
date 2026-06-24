@@ -1,4 +1,4 @@
-using ISA.Instructions;
+using Assembler.Instructions;
 
 namespace Assembler.Encoding;
 
