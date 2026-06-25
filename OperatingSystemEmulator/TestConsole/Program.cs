@@ -20,7 +20,7 @@ internal class Program
 
         hardware.LoadOperatingSystem(operatingSystem);
 
-        while(true)
+        while (true)
         {
             hardware.TickClock();
             Thread.Sleep(50);

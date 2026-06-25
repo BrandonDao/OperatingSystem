@@ -8,7 +8,7 @@ public partial class Hardware
 {
     public void ExecuteInstruction()
     {
-        if(currentProgram.IsEmpty)
+        if (currentProgram.IsEmpty)
         {
             throw new InvalidOperationException("No program loaded.");
         }

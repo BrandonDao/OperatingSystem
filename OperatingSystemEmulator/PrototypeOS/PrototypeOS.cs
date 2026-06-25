@@ -49,7 +49,7 @@ public class RRRunQueue : IRunQueue
     public void Enqueue(Process process) => linkedList.AddLast(process);
     public Process Dequeue()
     {
-        if(linkedList.First is null)
+        if (linkedList.First is null)
         {
             throw new InvalidOperationException("No processes to dequeue.");
         }
@@ -184,16 +184,16 @@ public class OperatingSystem : IOperatingSystem
 
     private void CheckForPreemption()
     {
-        if(runQueue is null || scheduler is null)
+        if (runQueue is null || scheduler is null)
         {
             throw new InvalidOperationException("Run queue and/or scheduler not initialized. Was boot called?");
         }
 
-        if(!runQueue.Current.NeedsReschedule)
+        if (!runQueue.Current.NeedsReschedule)
         {
             return;
         }
-        if(runQueue.Current.Status == ProcessStatus.Stopped)
+        if (runQueue.Current.Status == ProcessStatus.Stopped)
         {
             hardware.DebugLogger.Log($"OS: Removing stopped process (PID: {runQueue.Current.PID}) from run queue");
             runQueue.Remove(runQueue.Current);
