@@ -15,22 +15,22 @@ public class MappedABIRegisters(Registers registers)
     public ushort this[GPR gprIndex] { get => BackingRegisters[gprIndex]; set => BackingRegisters[gprIndex] = value; }
     public ushort this[CSR csrIndex] { get => BackingRegisters[csrIndex]; set => BackingRegisters[csrIndex] = value; }
 
-    public void CopyTo(MappedABIRegisters target)
+    public static void Copy(MappedABIRegisters source, MappedABIRegisters target)
     {
-        target.PC = PC;
+        target.PC = source.PC;
         foreach (GPR gpr in Enum.GetValues<GPR>())
         {
-            target[gpr] = this[gpr];
+            target[gpr] = source[gpr];
         }
         foreach (CSR csr in Enum.GetValues<CSR>())
         {
-            target[csr] = this[csr];
+            target[csr] = source[csr];
         }
     }
     public MappedABIRegisters Clone()
     {
         MappedABIRegisters clone = new(new Registers());
-        CopyTo(clone);
+        Copy(this, clone);
         return clone;
     }
 }

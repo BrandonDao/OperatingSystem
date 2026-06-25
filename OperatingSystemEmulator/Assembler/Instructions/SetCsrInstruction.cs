@@ -13,7 +13,7 @@ public sealed class SetCsrInstruction(byte csrIndex, ushort immediate) : IInstru
         _ = resolvedLabels;
 
         return [
-            (byte)OpCode.SETCSR,
+            (byte)OpCode.SETGCSR,
             CsrIndex,
             (byte)(Immediate >> 8),
             (byte)(Immediate & 0xFF),

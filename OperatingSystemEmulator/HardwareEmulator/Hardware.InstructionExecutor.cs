@@ -8,8 +8,14 @@ public partial class Hardware
 {
     public void ExecuteInstruction()
     {
+        if(currentProgram.IsEmpty)
+        {
+            throw new InvalidOperationException("No program loaded.");
+        }
+
         ushort pc = CPU.Registers.PC;
-        OpCode opCode = (OpCode)Memory.Span[pc];
+        OpCode opCode = (OpCode)currentProgram.Span[pc];
+        CPU.Registers.PC += Constants.InstructionSize;
 
         switch (opCode)
         {
@@ -17,40 +23,58 @@ public partial class Hardware
                 Nop();
                 break;
 
-            case OpCode.SET:
-                Set(gpr: (GPR)Memory.ReadI8(pc + 1),
-                    value: Memory.ReadI16(pc + 2));
+            case OpCode.JMP:
+                Jump(address: currentProgram.ReadI16(pc + 2));
                 break;
 
+            case OpCode.SET:
+                Set(gpr: (GPR)currentProgram.ReadI8(pc + 1),
+                    value: currentProgram.ReadI16(pc + 2));
+                break;
             case OpCode.INC:
-                Increment(gpr: (GPR)Memory.ReadI8(pc + 1));
+                Increment(gpr: (GPR)currentProgram.ReadI8(pc + 1));
                 break;
 
             case OpCode.SYSCALL:
-                SysCall();
+                TriggerException(ExceptionCause.SysCall);
+                break;
+            case OpCode.SETGCSR:
+                SetGlobalCSR(globalCsr: (GlobalCSR)currentProgram.ReadI8(pc + 1),
+                       value: currentProgram.ReadI16(pc + 2));
+                break;
+            case OpCode.WFI:
+                WaitForInterrupt();
                 break;
 
             case OpCode.JLT10:
                 JumpIfLT10(
-                    condition: (GPR)Memory.ReadI8(pc + 1),
-                    jumpAddress: Memory.ReadI16(pc + 2)
+                    condition: (GPR)currentProgram.ReadI8(pc + 1),
+                    jumpAddress: currentProgram.ReadI16(pc + 2)
                 );
                 break;
         }
 
-        CPU.Registers.PC += Constants.InstructionSize;
     }
 
 
 
-    public void SetCSR(CSR csr, ushort value)
+    public void SetCSR(CSR globalCsr, ushort value)
     {
-        DebugLogger.Log($"Attempting to set CSR {csr} to 0x{value:X4}");
+        DebugLogger.Log($"Attempting to set CSR {globalCsr} to 0x{value:X4}");
         if (CPU.Mode == PrivilegeMode.User)
         {
-            TriggerTrap(TrapCause.IllegalInstruction);
+            TriggerException(ExceptionCause.IllegalInstruction);
         }
-        CPU.Registers[csr] = value;
+        CPU.Registers[globalCsr] = value;
+    }
+    public void SetGlobalCSR(GlobalCSR globalCsr, ushort value)
+    {
+        DebugLogger.Log($"Attempting to set CSR {globalCsr} to 0x{value:X4}");
+        if (CPU.Mode == PrivilegeMode.User)
+        {
+            TriggerException(ExceptionCause.IllegalInstruction);
+        }
+        CPU.GlobalCSRs[globalCsr] = value;
     }
 
     public void Set(GPR gpr, ushort value)
@@ -81,5 +105,10 @@ public partial class Hardware
         }
     }
     public void Nop() => DebugLogger.Log("NOP executed");
-    public void SysCall() => TriggerTrap(TrapCause.SysCall);
+
+    public void WaitForInterrupt()
+    {
+        DebugLogger.Log($"Switching CPU state to {nameof(CPUState.WaitingForInterrupt)}");
+        CPU.State = CPUState.WaitingForInterrupt;
+    }
 }

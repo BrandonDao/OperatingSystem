@@ -4,6 +4,22 @@ using ISA;
 
 namespace HardwareEmulator;
 
+public class GlobalCSRs
+{
+    private readonly Dictionary<GlobalCSR, ushort> CSRs;
+
+    public GlobalCSRs()
+    {
+        CSRs = Enum.GetValues<GlobalCSR>().ToDictionary(csr => csr, csr => (ushort)0);
+    }
+
+    public ushort this[GlobalCSR csrIndex]
+    {
+        get => CSRs[csrIndex];
+        set => CSRs[csrIndex] = value;
+    }
+}
+
 public class Registers : IRegisters
 {
     private readonly Memory<ushort> GPRs;

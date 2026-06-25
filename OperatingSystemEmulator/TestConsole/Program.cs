@@ -20,6 +20,12 @@ internal class Program
 
         hardware.LoadOperatingSystem(operatingSystem);
 
+        while(true)
+        {
+            hardware.TickClock();
+            Thread.Sleep(50);
+        }
+
         // string operatingSystemAssemblyPath = Path.GetFullPath(
         //     Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "OperatingSystem", "bin", "Debug", "net10.0", "OperatingSystem.dll"));
 

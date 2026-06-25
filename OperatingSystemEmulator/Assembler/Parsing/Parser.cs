@@ -1,3 +1,4 @@
+using Assembler.Instructions;
 using Assembler.Lexing;
 
 namespace Assembler.Parsing;
@@ -42,6 +43,7 @@ public static class Parser
                 "SYSCALL" => ParseSyscall(line, ref position, mnemonic.Line),
                 "SETCSR" => ParseSetCsr(line, ref position, mnemonic.Line),
                 "JLT10" => ParseJumpIfLessThan10(line, ref position, mnemonic.Line),
+                "WFI" => ParseWaitForInterrupt(line, ref position, mnemonic.Line),
                 _ => throw new FormatException($"Line {mnemonic.Line}: unknown mnemonic '{mnemonic.Value}'."),
             };
 
@@ -147,6 +149,12 @@ public static class Parser
         }
 
         return (ushort)value;
+    }
+
+    private static WaitForInterruptInstruction ParseWaitForInterrupt(List<Token> line, ref int position, int lineNumber)
+    {
+        EnsureNoOperands(line, position, lineNumber);
+        return new WaitForInterruptInstruction();
     }
 
     private static Token Expect(List<Token> line, ref int position, TokenType type, string description)
