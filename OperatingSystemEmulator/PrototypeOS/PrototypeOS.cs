@@ -216,7 +216,7 @@ public class OperatingSystem : IOperatingSystem
 
         switch (syscallID)
         {
-            case SyscallID.Halt:
+            case SyscallID.Exit:
                 KillCurrentProcess();
                 break;
             case SyscallID.RunMagicProcess:
