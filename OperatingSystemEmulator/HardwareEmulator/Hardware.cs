@@ -19,6 +19,7 @@ public partial class Hardware
     public CPU CPU { get; } = new();
     public Memory<byte> Memory { get; } = new byte[Constants.MemorySize];
 
+    // magic: these should be memory mapped values
     public ushort MTime { get; private set; }
     public ushort MTimeCmp { get; set; }
 
@@ -35,12 +36,12 @@ public partial class Hardware
         if (MTime >= MTimeCmp)
         {
             hardwareLogger.Log($"mtimer expired; raising interrupt pending flag");
-            CPU.Registers[CSR.PendingTimerInterrupt] = 1;
+            CPU.GlobalCSRs[GlobalCSR.PendingTimerInterrupt] = 1;
         }
 
-        if (CPU.Registers[CSR.PendingTimerInterrupt] == 1)
+        if (CPU.GlobalCSRs[GlobalCSR.PendingTimerInterrupt] == 1)
         {
-            CPU.Registers[CSR.PendingTimerInterrupt] = 0;
+            CPU.GlobalCSRs[GlobalCSR.PendingTimerInterrupt] = 0;
             CPU.State = CPUState.Running;
             TriggerException(ExceptionCause.TimerInterrupt);
         }

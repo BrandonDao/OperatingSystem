@@ -6,6 +6,8 @@ public enum GlobalCSR : byte
     /// Exception Handler Vector
     /// </summary>
     EVec,
+    PendingTimerInterrupt
+
 }
 public enum CSR : byte
 {
@@ -17,5 +19,4 @@ public enum CSR : byte
     /// Exception Cause
     /// </summary>
     ECause,
-    PendingTimerInterrupt
 }
