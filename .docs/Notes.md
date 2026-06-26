@@ -26,7 +26,25 @@ A process is a data structure that the OS uses to keep track of each program run
     * It's the job of the parent to let the OS know that it's child can be safely cleaned up (the parent isn't waiting on any data).
     * Parent also needs permissions and a way to get data back from a child process.
 
-System Calls
+**Memory Layout**
+* Kernel Mode
+    * Kernel Space: (*RW for kernel only*)
+        * Kernel Stack
+        * Kernel Heap
+* User Mode
+    * Program Space: *(R for user, RW for kernel)*
+        * Program (Copied per-process so that modifying a program binary doesn't effect a running process)
+    * User Space: *(RW for both user + kernel)*
+        * User Stack (user mode, user space)
+        * User Heap (user mode, user space)
+
+ASLR (Address Space Layout Randomization) randomizes addresses for security.
+
+Buddy Allocator (implemented via tree) takes care of memory allocation
+
+VPN (Virtual Page Number) --> PFN (Page Frame Number) exists purely so that PFN can change without the VPN changing.
+
+**System Calls**
 * `fork` clones the current process (new PID though)
     * Returns child PID or status code
         * `< 0` for fork failure
