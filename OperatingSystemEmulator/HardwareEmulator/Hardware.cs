@@ -1,5 +1,6 @@
 using HardwareEmulator.Enums;
 using HardwareEmulator.Utility;
+using HardwareEmulator.Utility.DebugLoggers;
 using ISA;
 
 namespace HardwareEmulator;
@@ -8,9 +9,12 @@ public partial class Hardware
 {
     private Memory<byte> currentProgram;
 
+    private readonly HardwareDebugLogger hardwareLogger;
+    private readonly CPUDebugLogger cpuLogger;
+
     public IOperatingSystem? OS { get; private set; }
 
-    public DebugLogger DebugLogger { get; }
+    public ILogOutput DebugLogOutput { get; }
 
     public CPU CPU { get; } = new();
     public Memory<byte> Memory { get; } = new byte[Constants.MemorySize];
@@ -20,7 +24,9 @@ public partial class Hardware
 
     public Hardware(ILogOutput logOutput)
     {
-        DebugLogger = new DebugLogger(this, logOutput);
+        DebugLogOutput = logOutput;
+        hardwareLogger = new HardwareDebugLogger(this, logOutput);
+        cpuLogger = new CPUDebugLogger(this, logOutput);
     }
 
     public void TickClock()
@@ -28,7 +34,7 @@ public partial class Hardware
         MTime++; // unrealistic (magic), but tick timer every clock cycle
         if (MTime >= MTimeCmp)
         {
-            DebugLogger.Log($"mtimer expired; raising interrupt pending flag");
+            hardwareLogger.Log($"mtimer expired; raising interrupt pending flag");
             CPU.Registers[CSR.PendingTimerInterrupt] = 1;
         }
 
@@ -42,7 +48,7 @@ public partial class Hardware
         switch (CPU.State)
         {
             case CPUState.WaitingForInterrupt:
-                DebugLogger.Log($"CPU: Waiting for interrupt");
+                cpuLogger.Log($"Waiting for interrupt");
                 break;
             case CPUState.Running:
                 ExecuteInstruction();
@@ -74,7 +80,7 @@ public partial class Hardware
         }
 
         CPU.Registers[CSR.ECause] = (ushort)cause;
-        DebugLogger.Log($"Exception triggered: {cause}");
+        hardwareLogger.Log($"Exception triggered: {cause}");
 
         CPU.Registers[CSR.EPC] = (ushort)(CPU.Registers.PC - Constants.InstructionSize); // Point EPC to the instruction at the time of the exception
         CPU.Registers.PC = CPU.GlobalCSRs[GlobalCSR.EVec];

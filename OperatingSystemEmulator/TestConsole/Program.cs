@@ -1,14 +1,29 @@
 ﻿// using System.Reflection;
 // using System.Runtime.Loader;
 using HardwareEmulator;
-using HardwareEmulator.Utility;
+using HardwareEmulator.Utility.DebugLoggers;
 using PrototypeOS;
 
 namespace TestConsole;
 
 internal class ConsoleLogOutput : ILogOutput
 {
-    public void Log(string message) => Console.WriteLine(message);
+    public void Log(DebugLog log)
+    {
+        Console.Write(log.Header);
+
+        Console.ForegroundColor = log.Source switch
+        {
+            "CPU" => ConsoleColor.Yellow,
+            "Hardware" => ConsoleColor.Green,
+            "OS" => ConsoleColor.Cyan,
+            "Scheduler" => ConsoleColor.Blue,
+            _ => ConsoleColor.White,
+        };
+
+        Console.WriteLine(log.Message);
+        Console.ForegroundColor = ConsoleColor.White;
+    }
 }
 
 internal class Program

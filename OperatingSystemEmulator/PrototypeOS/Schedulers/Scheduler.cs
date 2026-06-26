@@ -1,13 +1,21 @@
 using HardwareEmulator;
+using HardwareEmulator.Utility.DebugLoggers;
 using PrototypeOS.RunQueues;
 
 namespace PrototypeOS.Schedulers;
 
 public class Scheduler(Hardware hardware, IRunQueue runQueue) : IScheduler
 {
+    private class SchedulerDebugLogger(Hardware hardware, ILogOutput logOutput) : DebugLogger(hardware, logOutput)
+    {
+        public override void Log(string message) => base.Log("Scheduler", message);
+    }
+
     private readonly Hardware hardware = hardware;
     private readonly IRunQueue runQueue = runQueue;
     private readonly MappedABIRegisters registers = new(hardware.CPU.Registers);
+
+    private readonly SchedulerDebugLogger debugLogger = new(hardware, hardware.DebugLogOutput);
 
     public ushort BaseTimeSlice { get; } = 5;
 
@@ -40,7 +48,7 @@ public class Scheduler(Hardware hardware, IRunQueue runQueue) : IScheduler
 
         runQueue.Current.Status = ProcessStatus.Running;
         hardware.MTimeCmp = (ushort)(hardware.MTime + BaseTimeSlice);
-        hardware.DebugLogger.Log($"OS: Scheduling PID {runQueue.Current.PID} (previous was {previous.PID}) with time slice {BaseTimeSlice}");
+        debugLogger.Log($"Scheduling PID {runQueue.Current.PID} (previous was {previous.PID}) with time slice {BaseTimeSlice}");
 
         if (previous != runQueue.Current)
         {
@@ -56,6 +64,6 @@ public class Scheduler(Hardware hardware, IRunQueue runQueue) : IScheduler
         MappedABIRegisters.Copy(source: next.Registers, target: registers);
         // magic: (shouldn't have to do this once programs are actually written to memory)
         hardware.SetProgram(next.Program);
-        hardware.DebugLogger.Log($"OS: Context switched from {previous.PID} to {next.PID}");
+        debugLogger.Log($"Context switched from {previous.PID} to {next.PID}");
     }
 }

@@ -60,7 +60,7 @@ public partial class Hardware
 
     public void SetCSR(CSR globalCsr, ushort value)
     {
-        DebugLogger.Log($"Attempting to set CSR {globalCsr} to 0x{value:X4}");
+        cpuLogger.Log($"Attempting to set CSR {globalCsr} to 0x{value:X4}");
         if (CPU.Mode == PrivilegeMode.User)
         {
             TriggerException(ExceptionCause.IllegalInstruction);
@@ -69,7 +69,7 @@ public partial class Hardware
     }
     public void SetGlobalCSR(GlobalCSR globalCsr, ushort value)
     {
-        DebugLogger.Log($"Attempting to set CSR {globalCsr} to 0x{value:X4}");
+        cpuLogger.Log($"Attempting to set CSR {globalCsr} to 0x{value:X4}");
         if (CPU.Mode == PrivilegeMode.User)
         {
             TriggerException(ExceptionCause.IllegalInstruction);
@@ -80,35 +80,35 @@ public partial class Hardware
     public void Set(GPR gpr, ushort value)
     {
         CPU.Registers[gpr] = value;
-        DebugLogger.Log($"{gpr} set to 0x{value:X4}");
+        cpuLogger.Log($"{gpr} set to 0x{value:X4}");
     }
     public void Increment(GPR gpr)
     {
         CPU.Registers[gpr]++;
-        DebugLogger.Log($"{gpr} incremented; is now 0x{CPU.Registers[gpr]:X4}");
+        cpuLogger.Log($"{gpr} incremented; is now 0x{CPU.Registers[gpr]:X4}");
     }
     public void Jump(ushort address)
     {
-        DebugLogger.Log($"Jumping to 0x{address:X4}");
+        cpuLogger.Log($"Jumping to 0x{address:X4}");
         CPU.Registers.PC = (ushort)(address - Constants.InstructionSize);
     }
     public void JumpIfLT10(GPR condition, ushort jumpAddress)
     {
         if (CPU.Registers[condition] < 10)
         {
-            DebugLogger.Log($"JLT10 Magic: {condition} is less than 10");
+            cpuLogger.Log($"JLT10 Magic: {condition} is less than 10");
             Jump(jumpAddress);
         }
         else
         {
-            DebugLogger.Log($"JLT10 Magic: Not jumping because {condition} is not less than 10");
+            cpuLogger.Log($"JLT10 Magic: Not jumping because {condition} is not less than 10");
         }
     }
-    public void Nop() => DebugLogger.Log("NOP executed");
+    public void Nop() => cpuLogger.Log("NOP executed");
 
     public void WaitForInterrupt()
     {
-        DebugLogger.Log($"Switching CPU state to {nameof(CPUState.WaitingForInterrupt)}");
+        cpuLogger.Log($"Switching CPU state to {nameof(CPUState.WaitingForInterrupt)}");
         CPU.State = CPUState.WaitingForInterrupt;
     }
 }

@@ -12,6 +12,7 @@ public partial class OperatingSystem : IOperatingSystem
 {
     private readonly Hardware hardware;
     private readonly MappedABIRegisters registers;
+    private readonly OSDebugLogger debugLogger;
 
     private OSDependencies dependencies;
     private IRunQueue RunQueue => dependencies.RunQueue;
@@ -26,6 +27,7 @@ public partial class OperatingSystem : IOperatingSystem
         this.hardware = hardware;
         registers = new MappedABIRegisters(hardware.CPU.Registers);
         dependencies = new PreBootDependencies();
+        debugLogger = new OSDebugLogger(hardware, hardware.DebugLogOutput);
     }
 
 
@@ -46,7 +48,7 @@ public partial class OperatingSystem : IOperatingSystem
         IScheduler scheduler = Schedulers.Scheduler.Create(hardware, runQueue);
         dependencies = new BootedDependencies(runQueue, scheduler);
 
-        hardware.DebugLogger.Log("OS: Created scheduler with magic shell process");
+        debugLogger.Log("Created scheduler with magic shell process");
 
         Scheduler.Schedule();
 
@@ -56,7 +58,7 @@ public partial class OperatingSystem : IOperatingSystem
     public void HandleException()
     {
         ExceptionCause cause = (ExceptionCause)hardware.CPU.Registers[CSR.ECause];
-        hardware.DebugLogger.Log($"Handling Exception: {Enum.GetName(cause)}");
+        debugLogger.Log($"Handling Exception: {Enum.GetName(cause)}");
 
         switch (cause)
         {
@@ -84,7 +86,7 @@ public partial class OperatingSystem : IOperatingSystem
         }
         if (RunQueue.Current.Status == ProcessStatus.Stopped)
         {
-            hardware.DebugLogger.Log($"OS: Removing stopped process (PID: {RunQueue.Current.PID}) from run queue");
+            debugLogger.Log($"Removing stopped process (PID: {RunQueue.Current.PID}) from run queue");
             RunQueue.Remove(RunQueue.Current);
         }
 
@@ -96,7 +98,7 @@ public partial class OperatingSystem : IOperatingSystem
     private void HandleSystemCall()
     {
         SyscallID syscallID = (SyscallID)registers[ABIRegister.SyscallID];
-        hardware.DebugLogger.Log($"Handling system call: {Enum.GetName(syscallID)}");
+        debugLogger.Log($"Handling system call: {Enum.GetName(syscallID)}");
 
         switch (syscallID)
         {
