@@ -18,7 +18,7 @@ public partial class OperatingSystem : IOperatingSystem
     }
     private class BootedDependencies(IRunQueue runQueue, IScheduler scheduler) : OSDependencies
     {
-        public override IRunQueue RunQueue {get;} = runQueue;
-        public override IScheduler Scheduler {get;} = scheduler;
+        public override IRunQueue RunQueue { get; } = runQueue;
+        public override IScheduler Scheduler { get; } = scheduler;
     }
 }
