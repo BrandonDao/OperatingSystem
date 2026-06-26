@@ -66,7 +66,7 @@ public partial class OperatingSystem : IOperatingSystem
                 CheckForPreemption();
                 break;
             case ExceptionCause.TimerInterrupt:
-                HandleTimerInterrupt();
+                RunQueue.Current.NeedsReschedule = true;
                 CheckForPreemption();
                 break;
             default: throw new NotImplementedException();
@@ -75,6 +75,7 @@ public partial class OperatingSystem : IOperatingSystem
         hardware.CPU.Registers.PC = hardware.CPU.Registers[CSR.EPC];
     }
 
+    // magic: pretty sure this check should be in the kernel mode of a process, not in the trap handler directly
     private void CheckForPreemption()
     {
         if (!RunQueue.Current.NeedsReschedule)
@@ -108,10 +109,6 @@ public partial class OperatingSystem : IOperatingSystem
             default:
                 throw new NotImplementedException();
         }
-    }
-    private void HandleTimerInterrupt()
-    {
-        Scheduler.Schedule();
     }
 
     private void KillCurrentProcess()
