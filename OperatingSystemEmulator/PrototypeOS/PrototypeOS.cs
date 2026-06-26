@@ -33,16 +33,16 @@ public partial class OperatingSystem : IOperatingSystem
 
 
     // magic (I know... it's bad)
-    private static Process MagicallyGetProcess(string programFilepath)
+    private static Process MagicallyGetProcess(string programFilepath, string processName)
     {
         byte[] program = File.ReadAllBytes(programFilepath);
         ushort pid = GeneratePID();
-        return new(pid, parentPID: pid, program);
+        return new(pid, parentPID: pid, processName, program);
     }
 
     public void Boot()
     {
-        Process magicShellProcess = MagicallyGetProcess(Config.MagicShellProgramPath);
+        Process magicShellProcess = MagicallyGetProcess(Config.MagicShellProgramPath, "magic_shell");
 
         IRunQueue runQueue = RRRunQueue.Create(magicShellProcess);
         IScheduler scheduler = Schedulers.Scheduler.Create(hardware, runQueue);
@@ -86,7 +86,7 @@ public partial class OperatingSystem : IOperatingSystem
         }
         if (RunQueue.Current.Status == ProcessStatus.Stopped)
         {
-            debugLogger.Log($"Removing stopped process (PID: {RunQueue.Current.PID}) from run queue");
+            debugLogger.Log($"Removing stopped process {RunQueue.Current.Name} ({RunQueue.Current.PID}) from run queue");
             RunQueue.Remove(RunQueue.Current);
         }
 
@@ -121,7 +121,7 @@ public partial class OperatingSystem : IOperatingSystem
 
     private void RunMagicProcess()
     {
-        Process testProcess = MagicallyGetProcess(Config.TestProgramPath);
+        Process testProcess = MagicallyGetProcess(Config.TestProgramPath, "test_process");
         Scheduler.AddProcess(testProcess);
     }
 }

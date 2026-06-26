@@ -48,7 +48,7 @@ public class Scheduler(Hardware hardware, IRunQueue runQueue) : IScheduler
 
         runQueue.Current.Status = ProcessStatus.Running;
         hardware.MTimeCmp = (ushort)(hardware.MTime + BaseTimeSlice);
-        debugLogger.Log($"Scheduling PID {runQueue.Current.PID} (previous was {previous.PID}) with time slice {BaseTimeSlice}");
+        debugLogger.Log($"Scheduling {runQueue.Current.Name} ({runQueue.Current.PID}) with time slice {BaseTimeSlice} ... previous was {previous.Name} ({previous.PID}) ");
 
         if (previous != runQueue.Current)
         {
@@ -64,6 +64,6 @@ public class Scheduler(Hardware hardware, IRunQueue runQueue) : IScheduler
         MappedABIRegisters.Copy(source: next.Registers, target: registers);
         // magic: (shouldn't have to do this once programs are actually written to memory)
         hardware.SetProgram(next.Program);
-        debugLogger.Log($"Context switched from {previous.PID} to {next.PID}");
+        debugLogger.Log($"Context switched from {previous.Name} ({previous.PID}) to {next.Name} ({next.PID})");
     }
 }
