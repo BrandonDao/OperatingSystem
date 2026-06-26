@@ -53,7 +53,7 @@ public class OperatingSystem : IOperatingSystem
 
 
     // This would be actual assembly loaded into the system and pointed to by TVec
-    public void HandleTrap()
+    public void HandleException()
     {
         TrapCause cause = (TrapCause)hardware.CPU.Registers[CSR.TCause];
 

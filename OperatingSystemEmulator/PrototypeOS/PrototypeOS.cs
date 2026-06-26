@@ -53,7 +53,7 @@ public partial class OperatingSystem : IOperatingSystem
         hardware.MTimeCmp = (ushort)(hardware.MTime + Scheduler.BaseTimeSlice);
     }
 
-    public void HandleTrap()
+    public void HandleException()
     {
         ExceptionCause cause = (ExceptionCause)hardware.CPU.Registers[CSR.ECause];
         hardware.DebugLogger.Log($"Handling Exception: {Enum.GetName(cause)}");

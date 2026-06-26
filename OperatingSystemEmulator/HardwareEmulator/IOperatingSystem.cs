@@ -4,7 +4,7 @@ public interface IOperatingSystem
 {
     static abstract IOperatingSystem Create(Hardware hardware);
 
-    void HandleTrap();
+    void HandleException();
 
     void Boot();
 }

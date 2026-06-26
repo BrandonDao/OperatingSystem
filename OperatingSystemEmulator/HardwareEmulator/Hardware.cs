@@ -79,6 +79,6 @@ public partial class Hardware
         CPU.Registers[CSR.EPC] = (ushort)(CPU.Registers.PC - Constants.InstructionSize); // Point EPC to the instruction at the time of the exception
         CPU.Registers.PC = CPU.GlobalCSRs[GlobalCSR.EVec];
 
-        OS.HandleTrap();
+        OS.HandleException();
     }
 }
