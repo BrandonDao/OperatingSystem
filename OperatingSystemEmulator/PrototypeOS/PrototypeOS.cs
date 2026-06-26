@@ -8,12 +8,14 @@ using PrototypeOS.Schedulers;
 
 namespace PrototypeOS;
 
-public class OperatingSystem : IOperatingSystem
+public partial class OperatingSystem : IOperatingSystem
 {
     private readonly Hardware hardware;
     private readonly MappedABIRegisters registers;
-    private IRunQueue? runQueue;
-    private IScheduler? scheduler;
+
+    private OSDependencies dependencies;
+    private IRunQueue RunQueue => dependencies.RunQueue;
+    private IScheduler Scheduler => dependencies.Scheduler;
 
     private static ushort nextPID = 0;
 
@@ -23,6 +25,7 @@ public class OperatingSystem : IOperatingSystem
     {
         this.hardware = hardware;
         registers = new MappedABIRegisters(hardware.CPU.Registers);
+        dependencies = new PreBootDependencies();
     }
 
 
@@ -39,14 +42,15 @@ public class OperatingSystem : IOperatingSystem
     {
         Process magicShellProcess = MagicallyGetProcess(Config.MagicShellProgramPath);
 
-        runQueue = RRRunQueue.Create(magicShellProcess);
-        scheduler = Scheduler.Create(hardware, runQueue);
+        IRunQueue runQueue = RRRunQueue.Create(magicShellProcess);
+        IScheduler scheduler = Schedulers.Scheduler.Create(hardware, runQueue);
+        dependencies = new BootedDependencies(runQueue, scheduler);
 
         hardware.DebugLogger.Log("OS: Created scheduler with magic shell process");
 
-        scheduler.Schedule();
+        Scheduler.Schedule();
 
-        hardware.MTimeCmp = (ushort)(hardware.MTime + scheduler.BaseTimeSlice);
+        hardware.MTimeCmp = (ushort)(hardware.MTime + Scheduler.BaseTimeSlice);
     }
 
     public void HandleTrap()
@@ -73,33 +77,23 @@ public class OperatingSystem : IOperatingSystem
 
     private void CheckForPreemption()
     {
-        if (runQueue is null || scheduler is null)
-        {
-            throw new InvalidOperationException("Run queue and/or scheduler not initialized. Was boot called?");
-        }
-
-        if (!runQueue.Current.NeedsReschedule)
+        if (!RunQueue.Current.NeedsReschedule)
         {
             return;
         }
-        if (runQueue.Current.Status == ProcessStatus.Stopped)
+        if (RunQueue.Current.Status == ProcessStatus.Stopped)
         {
-            hardware.DebugLogger.Log($"OS: Removing stopped process (PID: {runQueue.Current.PID}) from run queue");
-            runQueue.Remove(runQueue.Current);
+            hardware.DebugLogger.Log($"OS: Removing stopped process (PID: {RunQueue.Current.PID}) from run queue");
+            RunQueue.Remove(RunQueue.Current);
         }
 
-        scheduler.Schedule();
+        Scheduler.Schedule();
     }
 
 
     private static ushort GeneratePID() => nextPID++;
     private void HandleSystemCall()
     {
-        if (runQueue is null || scheduler is null)
-        {
-            throw new InvalidOperationException("Run queue and/or scheduler not initialized. Was boot called?");
-        }
-
         SyscallID syscallID = (SyscallID)registers[ABIRegister.SyscallID];
         hardware.DebugLogger.Log($"Handling system call: {Enum.GetName(syscallID)}");
 
@@ -117,33 +111,18 @@ public class OperatingSystem : IOperatingSystem
     }
     private void HandleTimerInterrupt()
     {
-        if (runQueue is null || scheduler is null)
-        {
-            throw new InvalidOperationException("Run queue and/or scheduler not initialized. Was boot called?");
-        }
-
-        scheduler.Schedule();
+        Scheduler.Schedule();
     }
 
     private void KillCurrentProcess()
     {
-        if (runQueue is null || scheduler is null)
-        {
-            throw new InvalidOperationException("Run queue and/or scheduler not initialized. Was boot called?");
-        }
-
-        runQueue.Current.Status = ProcessStatus.Stopped;
-        runQueue.Current.NeedsReschedule = true;
+        RunQueue.Current.Status = ProcessStatus.Stopped;
+        RunQueue.Current.NeedsReschedule = true;
     }
 
     private void RunMagicProcess()
     {
-        if (runQueue is null || scheduler is null)
-        {
-            throw new InvalidOperationException("Run queue and/or scheduler not initialized. Was boot called?");
-        }
-
         Process testProcess = MagicallyGetProcess(Config.TestProgramPath);
-        scheduler.AddProcess(testProcess);
+        Scheduler.AddProcess(testProcess);
     }
 }
