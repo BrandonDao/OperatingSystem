@@ -8,7 +8,7 @@ public partial class BuddyAllocator
     class Order(ushort blockSize)
     {
         public ushort BlockSize { get; } = blockSize;
-        
+
         // For each alloc/dealloc operation, the corresponding bit is flipped to indicate whether the block is free
         // or allocated. Upon freeing a block and flipping the bit, if the bit is 0 then the buddy must be free
         public byte BuddyBitmap { get; set; }

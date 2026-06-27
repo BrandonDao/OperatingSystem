@@ -131,8 +131,8 @@ public partial class BuddyAllocator : IAllocator
             order.Head = mergedBlock;
             order.FlipBuddyBit(mergedBlock.Start);
         }
-        
-        if(!merged)
+
+        if (!merged)
         {
             FreeBlock freedBlock = new(address, size, next: order.Head);
             order.Head = freedBlock;
