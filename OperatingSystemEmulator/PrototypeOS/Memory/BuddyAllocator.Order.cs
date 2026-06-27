@@ -17,10 +17,6 @@ public partial class BuddyAllocator
 
         public void FlipBuddyBit(ushort address)
             => BuddyBitmap ^= (byte)(1 << (address / (2 * BlockSize)));
-
-        public void ClearBuddyBit(ushort address)
-            => BuddyBitmap &= (byte)~(1 << (address / (2 * BlockSize)));
-
         public bool IsBuddyFree(ushort address)
             => (BuddyBitmap & (1 << (address / (2 * BlockSize)))) == 0;
 
