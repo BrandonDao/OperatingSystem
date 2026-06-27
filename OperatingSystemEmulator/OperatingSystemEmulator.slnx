@@ -4,5 +4,6 @@
   <Project Path="Assembler/Assembler.csproj" />
   <Project Path="HardwareEmulator/HardwareEmulator.csproj" />
   <Project Path="PrototypeOS/PrototypeOS.csproj" />
+  <Project Path="PrototypeOSTests/PrototypeOSTests.csproj" />
   <Project Path="TestConsole/TestConsole.csproj" />
 </Solution>
