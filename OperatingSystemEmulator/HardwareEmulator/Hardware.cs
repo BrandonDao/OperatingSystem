@@ -17,7 +17,7 @@ public partial class Hardware
     public ILogOutput DebugLogOutput { get; }
 
     public CPU CPU { get; } = new();
-    public Memory<byte> Memory { get; } = new byte[Constants.MemorySize];
+    public Memory<byte> Memory { get; } = new byte[Config.MemorySize];
 
     // magic: these should be memory mapped values
     public ushort MTime { get; private set; }
