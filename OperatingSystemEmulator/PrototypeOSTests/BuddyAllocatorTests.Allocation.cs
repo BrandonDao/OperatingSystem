@@ -55,7 +55,7 @@ public partial class BuddyAllocatorTests
     [Theory]
     [InlineData(1)]  // rounds up to order 0 (2 B)
     [InlineData(2)]  // exact order 0
-    public void Allocate_SizesRoundingToOrder0_Succeed(ushort size)
+    public void Allocate_SizesRoundingToOrder0_Succeed(uint size)
     {
         BuddyAllocator allocator = MakeAllocator();
         uint addr = allocator.Allocate(size);
@@ -65,7 +65,7 @@ public partial class BuddyAllocatorTests
     [Theory]
     [InlineData(3)]  // rounds up to order 1 (4 B)
     [InlineData(4)]  // exact order 1
-    public void Allocate_SizesRoundingToOrder1_Succeed(ushort size)
+    public void Allocate_SizesRoundingToOrder1_Succeed(uint size)
     {
         BuddyAllocator allocator = MakeAllocator();
         uint addr = allocator.Allocate(size);
@@ -76,7 +76,7 @@ public partial class BuddyAllocatorTests
     [InlineData(5)]  // rounds up to order 2 (8 B)
     [InlineData(7)]
     [InlineData(8)]  // exact order 2
-    public void Allocate_SizesRoundingToOrder2_Succeed(ushort size)
+    public void Allocate_SizesRoundingToOrder2_Succeed(uint size)
     {
         BuddyAllocator allocator = MakeAllocator();
         uint addr = allocator.Allocate(size);
@@ -87,7 +87,7 @@ public partial class BuddyAllocatorTests
     [InlineData(9)]  // rounds up to order 3 (16 B)
     [InlineData(15)]
     [InlineData(16)] // exact order 3
-    public void Allocate_SizesRoundingToOrder3_Succeed(ushort size)
+    public void Allocate_SizesRoundingToOrder3_Succeed(uint size)
     {
         BuddyAllocator allocator = MakeAllocator();
         uint addr = allocator.Allocate(size);
@@ -98,7 +98,7 @@ public partial class BuddyAllocatorTests
     [InlineData(17)] // rounds up to order 4 (32 B)
     [InlineData(31)]
     [InlineData(32)] // exact order 4
-    public void Allocate_SizesRoundingToOrder4_Succeed(ushort size)
+    public void Allocate_SizesRoundingToOrder4_Succeed(uint size)
     {
         BuddyAllocator allocator = MakeAllocator();
         uint addr = allocator.Allocate(size);
@@ -115,7 +115,7 @@ public partial class BuddyAllocatorTests
     [InlineData(8, 8)]
     [InlineData(16, 16)]
     [InlineData(32, 32)]
-    public void Allocate_ReturnedAddress_IsAlignedToBlockSize(ushort size, int expectedAlignment)
+    public void Allocate_ReturnedAddress_IsAlignedToBlockSize(uint size, int expectedAlignment)
     {
         BuddyAllocator allocator = MakeAllocator();
         uint addr = allocator.Allocate(size);
@@ -340,7 +340,7 @@ public partial class BuddyAllocatorTests
     {
         // In a buddy system the two halves of a split block are always exactly
         // one block-size apart.  Check this for every order.
-        foreach (uint blockSize in new ushort[] { 2, 4, 8, 16 })
+        foreach (uint blockSize in new uint[] { 2, 4, 8, 16 })
         {
             BuddyAllocator allocator = MakeAllocator();
             uint a = allocator.Allocate(blockSize);
@@ -348,7 +348,7 @@ public partial class BuddyAllocatorTests
 
             Assert.NotEqual(NullAddress, a);
             Assert.NotEqual(NullAddress, b);
-            Assert.Equal(blockSize, (ushort)Math.Abs(b - a));
+            Assert.Equal(blockSize, (uint)Math.Abs(b - a));
         }
     }
 

@@ -27,7 +27,7 @@ public partial class BuddyAllocatorTests
     [InlineData(8)]
     [InlineData(16)]
     [InlineData(32)]
-    public void Deallocate_ExactOrderSizes_CanBeReallocatedAtSameOrder(ushort size)
+    public void Deallocate_ExactOrderSizes_CanBeReallocatedAtSameOrder(uint size)
     {
         BuddyAllocator allocator = MakeAllocator();
         uint addr = allocator.Allocate(size);
