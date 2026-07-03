@@ -52,7 +52,7 @@ public partial class OperatingSystem : IOperatingSystem
 
         Scheduler.Schedule();
 
-        hardware.MTimeCmp = (ushort)(hardware.MTime + Scheduler.BaseTimeSlice);
+        hardware.MTimeCmp = hardware.MTime + Scheduler.BaseTimeSlice;
     }
 
     public void HandleException()

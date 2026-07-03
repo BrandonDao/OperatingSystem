@@ -17,7 +17,7 @@ public class Scheduler(Hardware hardware, IRunQueue runQueue) : IScheduler
 
     private readonly SchedulerDebugLogger debugLogger = new(hardware, hardware.DebugLogOutput);
 
-    public ushort BaseTimeSlice { get; } = 5;
+    public uint BaseTimeSlice { get; } = 5;
 
     public static IScheduler Create(Hardware hardware, IRunQueue runQueue)
     {
@@ -47,7 +47,7 @@ public class Scheduler(Hardware hardware, IRunQueue runQueue) : IScheduler
         }
 
         runQueue.Current.Status = ProcessStatus.Running;
-        hardware.MTimeCmp = (ushort)(hardware.MTime + BaseTimeSlice);
+        hardware.MTimeCmp = hardware.MTime + BaseTimeSlice;
         debugLogger.Log($"Scheduling {runQueue.Current.Name} ({runQueue.Current.PID}) with time slice {BaseTimeSlice} ... previous was {previous.Name} ({previous.PID}) ");
 
         if (previous != runQueue.Current)

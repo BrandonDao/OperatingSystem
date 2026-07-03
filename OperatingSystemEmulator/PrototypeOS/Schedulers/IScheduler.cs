@@ -5,7 +5,7 @@ namespace PrototypeOS.Schedulers;
 
 public interface IScheduler
 {
-    public ushort BaseTimeSlice { get; }
+    public uint BaseTimeSlice { get; }
 
     public static abstract IScheduler Create(Hardware hardware, IRunQueue runQueue);
 
