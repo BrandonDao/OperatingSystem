@@ -185,7 +185,7 @@ public static class Parser
 
     private sealed record ITypeInstruction(OpCode OpCode, Funct3 Funct3, byte Rd, byte Rs1, ushort Immediate) : IInstruction
     {
-        public byte[] Encode(Dictionary<string, ushort> resolvedLabels, ushort instructionAddress)
+        public byte[] Encode(Dictionary<string, uint> resolvedLabels, uint instructionAddress)
         {
             if (Immediate > 0x0FFF)
             {
@@ -204,16 +204,16 @@ public static class Parser
 
     private sealed record BranchInstruction(Funct3 Funct3, byte Rs1, byte Rs2, string Label) : IInstruction
     {
-        public byte[] Encode(Dictionary<string, ushort> resolvedLabels, ushort instructionAddress)
+        public byte[] Encode(Dictionary<string, uint> resolvedLabels, uint instructionAddress)
         {
-            if (!resolvedLabels.TryGetValue(Label, out ushort targetAddress))
+            if (!resolvedLabels.TryGetValue(Label, out uint targetAddress))
             {
                 throw new KeyNotFoundException($"Unknown label '{Label}'.");
             }
 
-            int offset = targetAddress - instructionAddress;
+            long offset = (long)targetAddress - instructionAddress;
 
-            if ((offset & 1) != 0)
+            if ((offset & 1L) != 0)
             {
                 throw new InvalidOperationException($"Label '{Label}' resolved to an unaligned branch offset {offset}.");
             }
@@ -223,7 +223,7 @@ public static class Parser
                 throw new InvalidOperationException($"Label '{Label}' resolved to a branch offset {offset}, which does not fit in the 13-bit B-type field.");
             }
 
-            uint immediate = (uint)offset & 0x1FFF;
+            uint immediate = (uint)offset & 0x1FFFu;
             uint instruction = (((immediate >> 12) & 0b1) << 31)
                 | (((immediate >> 5) & 0b11_1111) << 25)
                 | ((uint)Rs2 << 20)

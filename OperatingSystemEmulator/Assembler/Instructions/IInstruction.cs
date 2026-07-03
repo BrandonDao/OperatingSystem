@@ -7,5 +7,5 @@ public interface IInstruction
     /// </summary>
     const int Size = 4;
 
-    byte[] Encode(Dictionary<string, ushort> resolvedLabels, ushort instructionAddress);
+    byte[] Encode(Dictionary<string, uint> resolvedLabels, uint instructionAddress);
 }
