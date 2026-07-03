@@ -1,14 +1,5 @@
 namespace ISA;
 
-public enum GlobalCSR : byte
-{
-    /// <summary>
-    /// Exception Handler Vector
-    /// </summary>
-    EVec,
-    PendingTimerInterrupt
-
-}
 public enum CSR : byte
 {
     /// <summary>
@@ -19,4 +10,20 @@ public enum CSR : byte
     /// Exception Cause
     /// </summary>
     ECause,
+
+    /// ======== Global CSRs ========
+    /// <summary>
+    /// Exception Handler Vector
+    /// </summary>
+    EVec,
+    PendingTimerInterrupt
+}
+
+public static class GlobalCSRSet
+{
+    public static HashSet<CSR> Set { get; } =
+    [
+        CSR.EVec,
+        CSR.PendingTimerInterrupt
+    ];
 }

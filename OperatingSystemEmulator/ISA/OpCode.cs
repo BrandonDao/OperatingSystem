@@ -2,15 +2,18 @@ namespace ISA;
 
 public enum OpCode : byte
 {
-    NOP = 0x00,
-    JMP = 0x30,
-    SET = 0x40,
-    INC = 0x41,
-    SYSCALL = 0x50,
-    SETGCSR = 0x51,
     /// <summary>
-    /// Wait for Interrupt
+    /// Immediate-Type ALU Instruction
     /// </summary>
-    WFI = 0x52,
-    JLT10 = 0x60,
+    IALU = 0b0010011,
+
+    /// <summary>
+    /// Branch Instruction
+    /// </summary>
+    BBRANCH = 0b1100011,
+
+    /// <summary>
+    /// Immediate-Type System Instruction
+    /// </summary>
+    ISYS = 0b1110011,
 }

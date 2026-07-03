@@ -3,6 +3,8 @@ namespace ISA;
 public enum GPR
 {
     x0 = 0,
+    Zero = x0,
+
     x1 = 1,
     x2 = 2,
     x3 = 3,
