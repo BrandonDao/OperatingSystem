@@ -1,8 +1,12 @@
+start:
+    ADDI x1 x0 0
+    ADDI x2 x0 5
 
-    NOP
-//     SET x1 0x05
-// loop:
-//     INC x1
-//     JLT10 x1 #loop
-    SET x17 0x01
-    SYSCALL
+loop:
+    ADDI x1 x1 1
+    BNE x1 x2 #loop
+
+done:
+    ADDI x17 x0 1 // x17 = a7 = ECALL ID for Exit
+    ECALL
+    

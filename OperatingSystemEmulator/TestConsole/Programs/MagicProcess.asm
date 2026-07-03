@@ -1,5 +1,11 @@
-    SET x17 0x02 // 2 = run magic shell syscall id
-    SYSCALL
+start:
+    ADDI x17 x0 2 // x17 = a7 = ECALL ID for magic shell
+    ECALL
 loop:
     WFI
-    JLT10 x17 #loop
+    BNE x1 x2 #loop
+
+done:
+    ADDI x17 x0 1 // x17 = a7 = ECALL ID for Exit
+    ECALL
+    
