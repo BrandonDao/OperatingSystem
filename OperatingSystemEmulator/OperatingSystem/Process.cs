@@ -35,7 +35,7 @@ public class ProcessControlBlock : MemoryBacked
         PID = startAddress;
         ParentPID = PID;
         Status = ProcessStatus.Runnable;
-        RegisterStates = new RegisterStates(hardware, startAddress + HeaderSize);
+        RegisterStates = new RegisterStates(hardware.Memory.Slice(startAddress + HeaderSize, RegisterStates.Size));
     }
 
     public void SaveState(Hardware hardware)

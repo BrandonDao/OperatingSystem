@@ -7,7 +7,7 @@ namespace OperatingSystem;
 
 public class RegisterStates : MemoryBacked, IRegisters
 {
-    public static ushort Size { get; } = (ushort)(2 * (Constants.GPRCount + Enum.GetValues<CSR>().Length));
+    public static ushort Size { get; } = (ushort)(4 * (Constants.GPRCount + Enum.GetValues<CSR>().Length));
 
     private readonly Memory<byte> gprBackingMemory;
     private readonly Memory<byte> csrBackingMemory;
@@ -18,34 +18,39 @@ public class RegisterStates : MemoryBacked, IRegisters
         CSRs
     */
 
-    public RegisterStates(Hardware hardware, int startAddress)
-        : base(hardware.Memory,
-               startAddress,
+    public RegisterStates(Memory<byte> backingMemory)
+        : base(backingMemory,
+               start: 0,
                length: Size)
     {
-        const ushort gprOffset = 2 * 1; // PC takes up 2 bytes
-        const ushort csrOffset = gprOffset + 2 * Constants.GPRCount;
+        if(backingMemory.Length < Size)
+        {
+            throw new ArgumentException($"Backing memory must be at least {Size} bytes long.");
+        }
+
+        const ushort gprOffset = 4; // PC takes up 4 bytes
+        const ushort csrOffset = gprOffset + 4 * Constants.GPRCount;
 
         gprBackingMemory = BackingMemory[gprOffset..csrOffset];
         csrBackingMemory = BackingMemory[csrOffset..];
     }
 
-    public ushort PC
+    public uint PC
     {
-        get => csrBackingMemory.ReadI16(0);
-        set => csrBackingMemory.WriteI16(0, value);
+        get => csrBackingMemory.ReadI32(0);
+        set => csrBackingMemory.WriteI32(0, value);
     }
-    public ushort this[GPR gprIndex]
+    public uint this[GPR gprIndex]
     {
-        get => gprBackingMemory.ReadI16((int)gprIndex);
-        set => gprBackingMemory.WriteI16((int)gprIndex, value);
+        get => gprBackingMemory.ReadI32((int)gprIndex);
+        set => gprBackingMemory.WriteI32((int)gprIndex, value);
     }
-    public ushort this[CSR csrIndex]
+    public uint this[CSR csrIndex]
     {
-        get => csrBackingMemory.ReadI16((int)csrIndex);
-        set => csrBackingMemory.WriteI16((int)csrIndex, value);
+        get => csrBackingMemory.ReadI32((int)csrIndex);
+        set => csrBackingMemory.WriteI32((int)csrIndex, value);
     }
-    public ushort this[ABIRegister miscIndex]
+    public uint this[ABIRegister miscIndex]
     {
         get => this[(GPR)miscIndex];
         set => this[(GPR)miscIndex] = value;

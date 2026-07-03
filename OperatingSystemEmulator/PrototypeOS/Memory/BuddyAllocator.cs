@@ -11,25 +11,27 @@ public partial class BuddyAllocator : IAllocator
         public override void Log(string message) => base.Log(source: "BuddyAllocator", message);
     }
 
+    private const uint NullAddress = uint.MaxValue;
+
     readonly BuddyAllocatorDebugLogger debugLogger;
-    readonly ushort minBlockSize;
-    readonly ushort maxBlockSize;
+    readonly uint minBlockSize;
+    readonly uint maxBlockSize;
     readonly Order[] orders;
 
     /// <param name="memory">The memory to be managed</param>
     /// <param name="orderCount">Number of orders</param>
     /// <param name="minBlockSize">Minimum block size (measured in bytes)</param>
-    public BuddyAllocator(Hardware hardware, int orderCount, ushort minBlockSize)
+    public BuddyAllocator(Hardware hardware, int orderCount, uint minBlockSize)
     {
         debugLogger = new BuddyAllocatorDebugLogger(hardware);
 
         this.minBlockSize = minBlockSize;
-        maxBlockSize = (ushort)(minBlockSize << (orderCount - 1));
+        maxBlockSize = minBlockSize << (orderCount - 1);
         orders = new Order[orderCount];
 
         for (int i = 0; i < orderCount; i++)
         {
-            orders[i] = new Order(blockSize: (ushort)(minBlockSize << i));
+            orders[i] = new Order(blockSize: minBlockSize << i);
         }
         orders[^1].Head = new FreeBlock(0, maxBlockSize);
     }
@@ -38,23 +40,23 @@ public partial class BuddyAllocator : IAllocator
     /// Allocates a block of memory of the specified size.
     /// </summary>
     /// <param name="size">The size of the block to allocate.</param>
-    /// <returns>The address of the allocated block, or ushort.MaxValue if allocation fails.</returns>
+    /// <returns>The address of the allocated block, or uint.MaxValue if allocation fails.</returns>
     /// <exception cref="OutOfMemoryException"></exception>
-    public ushort Allocate(ushort size)
+    public uint Allocate(uint size)
     {
         if (size == 0)
         {
             debugLogger.Log("Alloc Failed: requested size is zero");
-            return ushort.MaxValue;
+            return NullAddress;
         }
         if (size > maxBlockSize)
         {
             debugLogger.Log($"Alloc Failed: requested size ({size}) is larger than the max block size ({maxBlockSize})");
-            return ushort.MaxValue;
+            return NullAddress;
         }
 
-        ushort targetOrderIdx = GetOrderIndex(size);
-        ushort orderIdx = targetOrderIdx;
+        uint targetOrderIdx = GetOrderIndex(size);
+        uint orderIdx = targetOrderIdx;
 
         while (orders[orderIdx].Head is null || orders[orderIdx].Head.Size < size)
         {
@@ -62,15 +64,15 @@ public partial class BuddyAllocator : IAllocator
             if (orderIdx >= orders.Length)
             {
                 debugLogger.Log($"Alloc Failed: requested size ({size}) is too large");
-                return ushort.MaxValue;
+                return NullAddress;
             }
         }
 
         while (orderIdx > targetOrderIdx)
         {
-            ushort splitSize = (ushort)(orders[orderIdx].BlockSize / 2);
-            ushort leftStart = orders[orderIdx].Head.Start;
-            ushort rightStart = (ushort)(leftStart + splitSize);
+            uint splitSize = (uint)(orders[orderIdx].BlockSize / 2);
+            uint leftStart = orders[orderIdx].Head.Start;
+            uint rightStart = leftStart + splitSize;
 
             orders[orderIdx].Head = orders[orderIdx].Head.Next;
             orders[orderIdx].FlipBuddyBit(leftStart);
@@ -102,9 +104,9 @@ public partial class BuddyAllocator : IAllocator
         return allocatedBlock.Start;
     }
 
-    public void Deallocate(ushort address, ushort size)
+    public void Deallocate(uint address, uint size)
     {
-        ushort orderIdx = GetOrderIndex(size);
+        uint orderIdx = GetOrderIndex(size);
         Order order = orders[orderIdx];
         order.FlipBuddyBit(address);
 
@@ -115,7 +117,7 @@ public partial class BuddyAllocator : IAllocator
             merged = true;
 
             // Merge with buddy into a higher order
-            ushort buddyAddress = (ushort)(address ^ order.BlockSize);
+            uint buddyAddress = address ^ order.BlockSize;
             FreeBlock beforeBuddy = order.Sentinel;
 
             while (beforeBuddy.Next is not null && beforeBuddy.Next.Start < buddyAddress)
@@ -139,15 +141,15 @@ public partial class BuddyAllocator : IAllocator
         }
     }
 
-    private ushort GetOrderIndex(ushort size)
+    private uint GetOrderIndex(uint size)
     {
         if (size <= minBlockSize)
         {
             return 0;
         }
 
-        ushort blockSize = minBlockSize;
-        ushort order = 0;
+        uint blockSize = minBlockSize;
+        uint order = 0;
         while (blockSize < size)
         {
             blockSize <<= 1;

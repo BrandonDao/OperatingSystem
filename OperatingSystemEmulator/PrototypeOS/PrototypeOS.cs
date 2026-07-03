@@ -25,7 +25,7 @@ public partial class OperatingSystem : IOperatingSystem
     private OperatingSystem(Hardware hardware)
     {
         this.hardware = hardware;
-        registers = new MappedABIRegisters(hardware.CPU.Registers);
+        registers = new MappedABIRegisters(hardware);
         dependencies = new PreBootDependencies();
         debugLogger = new OSDebugLogger(hardware, hardware.DebugLogOutput);
     }
@@ -33,11 +33,11 @@ public partial class OperatingSystem : IOperatingSystem
 
 
     // magic (I know... it's bad)
-    private static Process MagicallyGetProcess(string programFilepath, string processName)
+    private Process MagicallyGetProcess(string programFilepath, string processName)
     {
         byte[] program = File.ReadAllBytes(programFilepath);
         ushort pid = GeneratePID();
-        return new(pid, parentPID: pid, processName, program);
+        return new(hardware, pid, parentPID: pid, processName, program);
     }
 
     public void Boot()

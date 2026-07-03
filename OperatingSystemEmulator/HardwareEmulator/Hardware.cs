@@ -81,10 +81,10 @@ public partial class Hardware
             throw new InvalidOperationException("No operating system loaded.");
         }
 
-        CPU.Registers[CSR.ECause] = (ushort)cause;
+        CPU.Registers[CSR.ECause] = (uint)cause;
         hardwareLogger.Log($"Exception triggered: {cause}");
 
-        CPU.Registers[CSR.EPC] = (ushort)(CPU.Registers.PC - Constants.InstructionSize); // Point EPC to the instruction at the time of the exception
+        CPU.Registers[CSR.EPC] = CPU.Registers.PC - Constants.InstructionSize; // Point EPC to the instruction at the time of the exception
         CPU.Registers.PC = CPU.Registers[CSR.EVec];
 
         OS.HandleException();

@@ -13,7 +13,7 @@ public class Scheduler(Hardware hardware, IRunQueue runQueue) : IScheduler
 
     private readonly Hardware hardware = hardware;
     private readonly IRunQueue runQueue = runQueue;
-    private readonly MappedABIRegisters registers = new(hardware.CPU.Registers);
+    private readonly MappedABIRegisters registers = new(hardware);
 
     private readonly SchedulerDebugLogger debugLogger = new(hardware, hardware.DebugLogOutput);
 

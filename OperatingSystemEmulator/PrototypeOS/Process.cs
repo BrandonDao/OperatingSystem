@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using HardwareEmulator;
 
 namespace PrototypeOS;
 
@@ -11,7 +12,7 @@ public enum ProcessStatus
 }
 
 [DebuggerDisplay("PID: {PID}, {Status}")]
-public class Process(ushort pid, ushort parentPID, string name, byte[] program)
+public class Process(Hardware hardware, ushort pid, ushort parentPID, string name, byte[] program)
 {
 
     public ushort PID { get; set; } = pid;
@@ -20,10 +21,10 @@ public class Process(ushort pid, ushort parentPID, string name, byte[] program)
     public ProcessStatus Status { get; set; } = ProcessStatus.New;
     public bool NeedsReschedule { get; set; } = false;
 
-    public MappedABIRegisters Registers { get; set; } = new MappedABIRegisters(new HardwareEmulator.Registers());
+    public MappedABIRegisters Registers { get; set; } = new MappedABIRegisters(hardware);
 
-    public Process(ushort pid, ushort parentPID, byte[] program)
-        : this(pid, parentPID, $"process_{pid}", program)
+    public Process(Hardware hardware, ushort pid, ushort parentPID, byte[] program)
+        : this(hardware, pid, parentPID, $"process_{pid}", program)
     { }
 
     // magic:

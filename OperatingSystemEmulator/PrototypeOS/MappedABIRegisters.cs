@@ -1,26 +1,35 @@
 using HardwareEmulator;
 using HardwareEmulator.Enums;
+using HardwareEmulator.Utility;
 using ISA;
 
 namespace PrototypeOS;
 
-public class MappedABIRegisters(Registers registers)
+public class MappedABIRegisters(Hardware hardware)
 {
-    public Registers BackingRegisters { get; } = registers;
+    private readonly Hardware backingHardware = hardware;
 
-    public ushort this[ABIRegister miscRegister] { get => BackingRegisters[(GPR)miscRegister]; set => BackingRegisters[(GPR)miscRegister] = value; }
+    public Registers BackingRegisters { get; } = hardware.CPU.Registers;
+
+    public uint this[ABIRegister miscRegister]
+    {
+        get => BackingRegisters[(GPR)miscRegister];
+        set => BackingRegisters[(GPR)miscRegister] = value;
+    }
 
     // Forwarding Properties
-    public ushort PC { get => BackingRegisters.PC; set => BackingRegisters.PC = value; }
-    public ushort this[GPR gprIndex] { get => BackingRegisters[gprIndex]; set => BackingRegisters[gprIndex] = value; }
-    public ushort this[CSR csrIndex] { get => BackingRegisters[csrIndex]; set => BackingRegisters[csrIndex] = value; }
+    public uint PC { get => BackingRegisters.PC; set => BackingRegisters.PC = value; }
+    public uint this[GPR gprIndex] { get => BackingRegisters[gprIndex]; set => BackingRegisters[gprIndex] = value; }
+    public uint this[CSR csrIndex] { get => BackingRegisters[csrIndex]; set => BackingRegisters[csrIndex] = value; }
 
     public static void Copy(MappedABIRegisters source, MappedABIRegisters target)
     {
         target.PC = source.PC;
-        foreach (GPR gpr in Enum.GetValues<GPR>())
+
+        // skip x0 since it's always 0
+        for (int i = 1; i < Constants.GPRCount; i++)
         {
-            target[gpr] = source[gpr];
+            target[(GPR)i] = source[(GPR)i];
         }
         foreach (CSR csr in Enum.GetValues<CSR>())
         {
@@ -29,7 +38,7 @@ public class MappedABIRegisters(Registers registers)
     }
     public MappedABIRegisters Clone()
     {
-        MappedABIRegisters clone = new(new Registers());
+        MappedABIRegisters clone = new(backingHardware);
         Copy(this, clone);
         return clone;
     }

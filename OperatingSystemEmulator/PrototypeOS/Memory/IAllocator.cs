@@ -2,7 +2,7 @@ namespace PrototypeOS.Memory;
 
 public interface IAllocator
 {
-    ushort Allocate(ushort size);
+    uint Allocate(uint size);
 
-    void Deallocate(ushort address, ushort size);
+    void Deallocate(uint address, uint size);
 }

@@ -12,7 +12,7 @@ public partial class BuddyAllocatorTests
     public void Allocate_Order0_ReturnsValidAddress()
     {
         BuddyAllocator allocator = MakeAllocator();
-        ushort addr = allocator.Allocate(2);
+        uint addr = allocator.Allocate(2);
         Assert.True(IsValidAddress(addr));
     }
 
@@ -20,7 +20,7 @@ public partial class BuddyAllocatorTests
     public void Allocate_Order1_ReturnsValidAddress()
     {
         BuddyAllocator allocator = MakeAllocator();
-        ushort addr = allocator.Allocate(4);
+        uint addr = allocator.Allocate(4);
         Assert.True(IsValidAddress(addr));
     }
 
@@ -28,7 +28,7 @@ public partial class BuddyAllocatorTests
     public void Allocate_Order2_ReturnsValidAddress()
     {
         BuddyAllocator allocator = MakeAllocator();
-        ushort addr = allocator.Allocate(8);
+        uint addr = allocator.Allocate(8);
         Assert.True(IsValidAddress(addr));
     }
 
@@ -36,7 +36,7 @@ public partial class BuddyAllocatorTests
     public void Allocate_Order3_ReturnsValidAddress()
     {
         BuddyAllocator allocator = MakeAllocator();
-        ushort addr = allocator.Allocate(16);
+        uint addr = allocator.Allocate(16);
         Assert.True(IsValidAddress(addr));
     }
 
@@ -44,7 +44,7 @@ public partial class BuddyAllocatorTests
     public void Allocate_Order4_EntirePool_ReturnsValidAddress()
     {
         BuddyAllocator allocator = MakeAllocator();
-        ushort addr = allocator.Allocate(32);
+        uint addr = allocator.Allocate(32);
         Assert.True(IsValidAddress(addr));
     }
 
@@ -58,7 +58,7 @@ public partial class BuddyAllocatorTests
     public void Allocate_SizesRoundingToOrder0_Succeed(ushort size)
     {
         BuddyAllocator allocator = MakeAllocator();
-        ushort addr = allocator.Allocate(size);
+        uint addr = allocator.Allocate(size);
         Assert.True(IsValidAddress(addr));
     }
 
@@ -68,7 +68,7 @@ public partial class BuddyAllocatorTests
     public void Allocate_SizesRoundingToOrder1_Succeed(ushort size)
     {
         BuddyAllocator allocator = MakeAllocator();
-        ushort addr = allocator.Allocate(size);
+        uint addr = allocator.Allocate(size);
         Assert.True(IsValidAddress(addr));
     }
 
@@ -79,7 +79,7 @@ public partial class BuddyAllocatorTests
     public void Allocate_SizesRoundingToOrder2_Succeed(ushort size)
     {
         BuddyAllocator allocator = MakeAllocator();
-        ushort addr = allocator.Allocate(size);
+        uint addr = allocator.Allocate(size);
         Assert.True(IsValidAddress(addr));
     }
 
@@ -90,7 +90,7 @@ public partial class BuddyAllocatorTests
     public void Allocate_SizesRoundingToOrder3_Succeed(ushort size)
     {
         BuddyAllocator allocator = MakeAllocator();
-        ushort addr = allocator.Allocate(size);
+        uint addr = allocator.Allocate(size);
         Assert.True(IsValidAddress(addr));
     }
 
@@ -101,7 +101,7 @@ public partial class BuddyAllocatorTests
     public void Allocate_SizesRoundingToOrder4_Succeed(ushort size)
     {
         BuddyAllocator allocator = MakeAllocator();
-        ushort addr = allocator.Allocate(size);
+        uint addr = allocator.Allocate(size);
         Assert.True(IsValidAddress(addr));
     }
 
@@ -118,7 +118,7 @@ public partial class BuddyAllocatorTests
     public void Allocate_ReturnedAddress_IsAlignedToBlockSize(ushort size, int expectedAlignment)
     {
         BuddyAllocator allocator = MakeAllocator();
-        ushort addr = allocator.Allocate(size);
+        uint addr = allocator.Allocate(size);
         Assert.True(IsValidAddress(addr));
         Assert.Equal(0, addr % expectedAlignment);
     }
@@ -131,8 +131,8 @@ public partial class BuddyAllocatorTests
     public void Allocate_TwoOrder0Blocks_DoNotOverlap()
     {
         BuddyAllocator allocator = MakeAllocator();
-        ushort a = allocator.Allocate(2);
-        ushort b = allocator.Allocate(2);
+        uint a = allocator.Allocate(2);
+        uint b = allocator.Allocate(2);
 
         Assert.True(IsValidAddress(a));
         Assert.True(IsValidAddress(b));
@@ -147,8 +147,8 @@ public partial class BuddyAllocatorTests
     public void Allocate_TwoOrder1Blocks_DoNotOverlap()
     {
         BuddyAllocator allocator = MakeAllocator();
-        ushort a = allocator.Allocate(4);
-        ushort b = allocator.Allocate(4);
+        uint a = allocator.Allocate(4);
+        uint b = allocator.Allocate(4);
 
         Assert.True(IsValidAddress(a));
         Assert.True(IsValidAddress(b));
@@ -160,9 +160,9 @@ public partial class BuddyAllocatorTests
     public void Allocate_MixedSizes_DoNotOverlap()
     {
         BuddyAllocator allocator = MakeAllocator();
-        ushort a = allocator.Allocate(8);  // takes upper or lower half
-        ushort b = allocator.Allocate(4);  // fits in the remaining 8 B
-        ushort c = allocator.Allocate(2);  // fits in the remaining 4 B
+        uint a = allocator.Allocate(8);  // takes upper or lower half
+        uint b = allocator.Allocate(4);  // fits in the remaining 8 B
+        uint c = allocator.Allocate(2);  // fits in the remaining 4 B
 
         Assert.True(IsValidAddress(a));
         Assert.True(IsValidAddress(b));
@@ -183,7 +183,7 @@ public partial class BuddyAllocatorTests
     {
         BuddyAllocator allocator = MakeAllocator();
         allocator.Allocate(32); // consume the entire pool
-        ushort addr = allocator.Allocate(2);
+        uint addr = allocator.Allocate(2);
         Assert.Equal(NullAddress, addr);
     }
 
@@ -195,11 +195,11 @@ public partial class BuddyAllocatorTests
         // 32 B / 2 B = 16 max order-0 blocks
         for (int i = 0; i < 16; i++)
         {
-            ushort addr = allocator.Allocate(2);
+            uint addr = allocator.Allocate(2);
             Assert.True(IsValidAddress(addr), $"Allocation {i + 1} of 16 failed unexpectedly");
         }
 
-        ushort overflow = allocator.Allocate(2);
+        uint overflow = allocator.Allocate(2);
         Assert.Equal(NullAddress, overflow);
     }
 
@@ -207,9 +207,9 @@ public partial class BuddyAllocatorTests
     public void Allocate_FillWithOrder3ThenRequestOrder3_Fails()
     {
         BuddyAllocator allocator = MakeAllocator();
-        ushort a = allocator.Allocate(16); // first half
-        ushort b = allocator.Allocate(16); // second half — pool now full
-        ushort c = allocator.Allocate(16); // should fail
+        uint a = allocator.Allocate(16); // first half
+        uint b = allocator.Allocate(16); // second half — pool now full
+        uint c = allocator.Allocate(16); // should fail
 
         Assert.True(IsValidAddress(a));
         Assert.True(IsValidAddress(b));
@@ -225,7 +225,7 @@ public partial class BuddyAllocatorTests
     {
         // Size 0 is meaningless; allocator should reject it
         BuddyAllocator allocator = MakeAllocator();
-        ushort addr = allocator.Allocate(0);
+        uint addr = allocator.Allocate(0);
         Assert.Equal(NullAddress, addr);
     }
 
@@ -233,7 +233,7 @@ public partial class BuddyAllocatorTests
     public void Allocate_SizeExceedingMax_ReturnsNullAddress()
     {
         BuddyAllocator allocator = MakeAllocator();
-        ushort addr = allocator.Allocate(33); // one byte over max order
+        uint addr = allocator.Allocate(33); // one byte over max order
         Assert.Equal(NullAddress, addr);
     }
 
@@ -241,7 +241,7 @@ public partial class BuddyAllocatorTests
     public void Allocate_LargeSize_ReturnsNullAddress()
     {
         BuddyAllocator allocator = MakeAllocator();
-        ushort addr = allocator.Allocate(1000);
+        uint addr = allocator.Allocate(1000);
         Assert.Equal(NullAddress, addr);
     }
 
@@ -249,7 +249,7 @@ public partial class BuddyAllocatorTests
     public void Allocate_FreshAllocator_AddressIsWithinPoolBounds()
     {
         BuddyAllocator allocator = MakeAllocator();
-        ushort addr = allocator.Allocate(8);
+        uint addr = allocator.Allocate(8);
         Assert.True(addr + 8 <= MaxBlock,
             $"Allocated block [{addr}, {addr + 8}) extends outside the pool [0, {MaxBlock})");
     }
@@ -264,8 +264,8 @@ public partial class BuddyAllocatorTests
         // Allocating 2 B forces the pool to split all the way down to order 0.
         // The buddy of the returned block must also be allocatable at order 0.
         BuddyAllocator allocator = MakeAllocator();
-        ushort a = allocator.Allocate(2);
-        ushort b = allocator.Allocate(2); // should use the buddy, not split again
+        uint a = allocator.Allocate(2);
+        uint b = allocator.Allocate(2); // should use the buddy, not split again
 
         Assert.NotEqual(NullAddress, a);
         Assert.NotEqual(NullAddress, b);
@@ -280,12 +280,12 @@ public partial class BuddyAllocatorTests
         //   +  one 4 B buddy  +  one 8 B buddy  +  one 16 B buddy
         // Each of those buddies must be independently allocatable.
         BuddyAllocator allocator = MakeAllocator();
-        ushort small = allocator.Allocate(2);
+        uint small = allocator.Allocate(2);
 
-        ushort buddy2 = allocator.Allocate(2);   // consumes the 2 B buddy
-        ushort buddy4 = allocator.Allocate(4);   // consumes the 4 B buddy
-        ushort buddy8 = allocator.Allocate(8);   // consumes the 8 B buddy
-        ushort buddy16 = allocator.Allocate(16);  // consumes the 16 B buddy
+        uint buddy2 = allocator.Allocate(2);   // consumes the 2 B buddy
+        uint buddy4 = allocator.Allocate(4);   // consumes the 4 B buddy
+        uint buddy8 = allocator.Allocate(8);   // consumes the 8 B buddy
+        uint buddy16 = allocator.Allocate(16);  // consumes the 16 B buddy
 
         Assert.NotEqual(NullAddress, small);
         Assert.NotEqual(NullAddress, buddy2);
@@ -303,8 +303,8 @@ public partial class BuddyAllocatorTests
         // A single 4 B request splits the 32 B pool once per level down to order 1.
         // The 4 B buddy must still be allocatable.
         BuddyAllocator allocator = MakeAllocator();
-        ushort a = allocator.Allocate(4);
-        ushort b = allocator.Allocate(4); // buddy at the same level
+        uint a = allocator.Allocate(4);
+        uint b = allocator.Allocate(4); // buddy at the same level
 
         Assert.NotEqual(NullAddress, a);
         Assert.NotEqual(NullAddress, b);
@@ -315,8 +315,8 @@ public partial class BuddyAllocatorTests
     public void Allocate_Order2Block_SplitsOnce_LeavesBuddyAt8B()
     {
         BuddyAllocator allocator = MakeAllocator();
-        ushort a = allocator.Allocate(8);
-        ushort b = allocator.Allocate(8);
+        uint a = allocator.Allocate(8);
+        uint b = allocator.Allocate(8);
 
         Assert.NotEqual(NullAddress, a);
         Assert.NotEqual(NullAddress, b);
@@ -327,8 +327,8 @@ public partial class BuddyAllocatorTests
     public void Allocate_Order3Block_SplitsOnce_LeavesBuddyAt16B()
     {
         BuddyAllocator allocator = MakeAllocator();
-        ushort a = allocator.Allocate(16);
-        ushort b = allocator.Allocate(16);
+        uint a = allocator.Allocate(16);
+        uint b = allocator.Allocate(16);
 
         Assert.NotEqual(NullAddress, a);
         Assert.NotEqual(NullAddress, b);
@@ -340,11 +340,11 @@ public partial class BuddyAllocatorTests
     {
         // In a buddy system the two halves of a split block are always exactly
         // one block-size apart.  Check this for every order.
-        foreach (ushort blockSize in new ushort[] { 2, 4, 8, 16 })
+        foreach (uint blockSize in new ushort[] { 2, 4, 8, 16 })
         {
             BuddyAllocator allocator = MakeAllocator();
-            ushort a = allocator.Allocate(blockSize);
-            ushort b = allocator.Allocate(blockSize);
+            uint a = allocator.Allocate(blockSize);
+            uint b = allocator.Allocate(blockSize);
 
             Assert.NotEqual(NullAddress, a);
             Assert.NotEqual(NullAddress, b);
@@ -363,9 +363,9 @@ public partial class BuddyAllocatorTests
         // cascade of splits.  Block 3 must trigger a fresh split of the next free
         // 4 B buddy to satisfy the request.
         BuddyAllocator allocator = MakeAllocator();
-        ushort a = allocator.Allocate(2);
-        ushort b = allocator.Allocate(2);
-        ushort c = allocator.Allocate(2); // needs a second split at order 1
+        uint a = allocator.Allocate(2);
+        uint b = allocator.Allocate(2);
+        uint c = allocator.Allocate(2); // needs a second split at order 1
 
         Assert.NotEqual(NullAddress, a);
         Assert.NotEqual(NullAddress, b);
@@ -379,9 +379,9 @@ public partial class BuddyAllocatorTests
         // Two 4 B allocations consume the first 8 B.  A subsequent 2 B request
         // must split one of the remaining larger buddies (8 B or 16 B) to satisfy.
         BuddyAllocator allocator = MakeAllocator();
-        ushort a = allocator.Allocate(4);
-        ushort b = allocator.Allocate(4);
-        ushort c = allocator.Allocate(2);
+        uint a = allocator.Allocate(4);
+        uint b = allocator.Allocate(4);
+        uint c = allocator.Allocate(2);
 
         Assert.NotEqual(NullAddress, a);
         Assert.NotEqual(NullAddress, b);
@@ -397,11 +397,11 @@ public partial class BuddyAllocatorTests
     {
         // 16 + 8 + 4 + 2 + 2 = 32 B — exactly the pool size.
         BuddyAllocator allocator = MakeAllocator();
-        ushort a = allocator.Allocate(16);
-        ushort b = allocator.Allocate(8);
-        ushort c = allocator.Allocate(4);
-        ushort d = allocator.Allocate(2);
-        ushort e = allocator.Allocate(2);
+        uint a = allocator.Allocate(16);
+        uint b = allocator.Allocate(8);
+        uint c = allocator.Allocate(4);
+        uint d = allocator.Allocate(2);
+        uint e = allocator.Allocate(2);
 
         Assert.NotEqual(NullAddress, a);
         Assert.NotEqual(NullAddress, b);
@@ -416,11 +416,11 @@ public partial class BuddyAllocatorTests
     {
         // 2 + 2 + 4 + 8 + 16 = 32 B
         BuddyAllocator allocator = MakeAllocator();
-        ushort a = allocator.Allocate(2);
-        ushort b = allocator.Allocate(2);
-        ushort c = allocator.Allocate(4);
-        ushort d = allocator.Allocate(8);
-        ushort e = allocator.Allocate(16);
+        uint a = allocator.Allocate(2);
+        uint b = allocator.Allocate(2);
+        uint c = allocator.Allocate(4);
+        uint d = allocator.Allocate(8);
+        uint e = allocator.Allocate(16);
 
         Assert.NotEqual(NullAddress, a);
         Assert.NotEqual(NullAddress, b);
@@ -437,7 +437,7 @@ public partial class BuddyAllocatorTests
         // no overlaps, no gaps.
         BuddyAllocator allocator = MakeAllocator();
 
-        (ushort Addr, ushort Size)[] allocations =
+        (uint addr, uint Size)[] allocations =
         [
             (allocator.Allocate(2),  2),
             (allocator.Allocate(2),  2),
@@ -446,23 +446,23 @@ public partial class BuddyAllocatorTests
             (allocator.Allocate(16), 16),
         ];
 
-        foreach ((ushort addr, ushort _) in allocations)
+        foreach ((uint addr, uint _) in allocations)
         {
             Assert.NotEqual(NullAddress, addr);
         }
 
         // Sort by address and confirm contiguous coverage of [0, 32)
-        (ushort Addr, ushort Size)[] sorted = [.. allocations.OrderBy(x => x.Addr)];
-        Assert.Equal(0, sorted[0].Addr); // starts at base
+        (uint addr, uint Size)[] sorted = [.. allocations.OrderBy(x => x.addr)];
+        Assert.Equal(0U, sorted[0].addr); // starts at base
 
         for (int i = 0; i + 1 < sorted.Length; i++)
         {
-            ushort expectedNext = (ushort)(sorted[i].Addr + sorted[i].Size);
-            Assert.Equal(expectedNext, sorted[i + 1].Addr);
+            uint expectedNext = sorted[i].addr + sorted[i].Size;
+            Assert.Equal(expectedNext, sorted[i + 1].addr);
         }
 
-        ushort end = (ushort)(sorted[^1].Addr + sorted[^1].Size);
-        Assert.Equal(32, end); // ends at pool boundary
+        uint end = sorted[^1].addr + sorted[^1].Size;
+        Assert.Equal(32U, end); // ends at pool boundary
     }
 
     [Fact]
@@ -471,10 +471,10 @@ public partial class BuddyAllocatorTests
         // Sizes that aren't powers of two must still round up and allocate without error.
         // 3→4, 5→8, 9→16 = 4+8+16 = 28 B consumed; a final 4 B should still fit.
         BuddyAllocator allocator = MakeAllocator();
-        ushort a = allocator.Allocate(3);   // rounds to 4
-        ushort b = allocator.Allocate(5);   // rounds to 8
-        ushort c = allocator.Allocate(9);   // rounds to 16
-        ushort d = allocator.Allocate(4);   // 4 B still available
+        uint a = allocator.Allocate(3);   // rounds to 4
+        uint b = allocator.Allocate(5);   // rounds to 8
+        uint c = allocator.Allocate(9);   // rounds to 16
+        uint d = allocator.Allocate(4);   // 4 B still available
 
         Assert.NotEqual(NullAddress, a);
         Assert.NotEqual(NullAddress, b);
