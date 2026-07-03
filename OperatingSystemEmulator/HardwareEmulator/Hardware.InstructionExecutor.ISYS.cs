@@ -5,7 +5,7 @@ namespace HardwareEmulator;
 
 public partial class Hardware
 {
-    
+
     private void ExecuteISYS(uint instruction)
     {
         (GPR rd, Funct3 funct3, GPR rs1, ushort imm) = DecodeIType(instruction);

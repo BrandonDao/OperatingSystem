@@ -51,7 +51,7 @@ public class Registers(Hardware hardware) : IRegisters
         get => GPRs.Span[(int)gprIndex];
         set
         {
-            if(gprIndex == GPR.Zero)
+            if (gprIndex == GPR.Zero)
             {
                 debugLogger.Log($"Attempted to write to the Zero register, which is read-only. Ignoring write of value {value}.");
                 return;
