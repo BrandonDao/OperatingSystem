@@ -1,5 +1,7 @@
+using System.Buffers.Binary;
 using Assembler.Instructions;
 using Assembler.Lexing;
+using ISA;
 
 namespace Assembler.Parsing;
 
@@ -37,13 +39,12 @@ public static class Parser
 
             IInstruction instruction = mnemonic.Value.ToUpperInvariant() switch
             {
-                "NOP" => ParseNop(line, ref position, mnemonic.Line),
-                "SET" => ParseSet(line, ref position, mnemonic.Line),
-                "INC" => ParseInc(line, ref position, mnemonic.Line),
-                "SYSCALL" => ParseSyscall(line, ref position, mnemonic.Line),
-                "SETCSR" => ParseSetCsr(line, ref position, mnemonic.Line),
-                "JLT10" => ParseJumpIfLessThan10(line, ref position, mnemonic.Line),
-                "WFI" => ParseWaitForInterrupt(line, ref position, mnemonic.Line),
+                "ADDI" => ParseAddI(line, ref position, mnemonic.Line),
+                "BEQ" => ParseBranch(line, ref position, mnemonic.Line, Funct3.BEQ),
+                "BNE" => ParseBranch(line, ref position, mnemonic.Line, Funct3.BNE),
+                "CSRRW" => ParseCsrrw(line, ref position, mnemonic.Line),
+                "ECALL" => ParseSysImmediate(line, ref position, mnemonic.Line, Funct12.ECALL),
+                "WFI" => ParseSysImmediate(line, ref position, mnemonic.Line, Funct12.WFI),
                 _ => throw new FormatException($"Line {mnemonic.Line}: unknown mnemonic '{mnemonic.Value}'."),
             };
 
@@ -58,46 +59,43 @@ public static class Parser
         return (instructions, labelToInstructionIndex);
     }
 
-    private static NopInstruction ParseNop(List<Token> line, ref int position, int lineNumber)
+    private static IInstruction ParseAddI(List<Token> line, ref int position, int lineNumber)
     {
-        EnsureNoOperands(line, position, lineNumber);
-        return new NopInstruction();
-    }
-
-    private static SetInstruction ParseSet(List<Token> line, ref int position, int lineNumber)
-    {
-        byte register = ParseRegister(line, ref position, lineNumber);
+        byte rd = ParseRegister(line, ref position, lineNumber);
+        byte rs1 = ParseRegister(line, ref position, lineNumber);
         ushort immediate = ParseImmediate(line, ref position, lineNumber);
-        return new SetInstruction(register, immediate);
-    }
-
-    private static IncInstruction ParseInc(List<Token> line, ref int position, int lineNumber)
-    {
-        byte register = ParseRegister(line, ref position, lineNumber);
         EnsureNoOperands(line, position, lineNumber);
-        return new IncInstruction(register);
+
+        return new ITypeInstruction(OpCode.IALU, Funct3.ADDI, rd, rs1, immediate);
     }
 
-    private static SyscallInstruction ParseSyscall(List<Token> line, ref int position, int lineNumber)
+    private static IInstruction ParseBranch(List<Token> line, ref int position, int lineNumber, Funct3 funct3)
     {
-        EnsureNoOperands(line, position, lineNumber);
-        return new SyscallInstruction();
-    }
-
-    private static SetCsrInstruction ParseSetCsr(List<Token> line, ref int position, int lineNumber)
-    {
-        byte csrIndex = ParseCsr(line, ref position, lineNumber);
-        ushort immediate = ParseImmediate(line, ref position, lineNumber);
-        return new SetCsrInstruction(csrIndex, immediate);
-    }
-
-    private static JumpIfLessThan10Instruction ParseJumpIfLessThan10(List<Token> line, ref int position, int lineNumber)
-    {
-        byte register = ParseRegister(line, ref position, lineNumber);
+        byte rs1 = ParseRegister(line, ref position, lineNumber);
+        byte rs2 = ParseRegister(line, ref position, lineNumber);
         Token label = Expect(line, ref position, TokenType.LabelRef, "label reference");
         EnsureNoOperands(line, position, lineNumber);
-        return new JumpIfLessThan10Instruction(register, label.Value);
+
+        return new BranchInstruction(funct3, rs1, rs2, label.Value);
     }
+
+    private static IInstruction ParseCsrrw(List<Token> line, ref int position, int lineNumber)
+    {
+        byte rd = ParseRegister(line, ref position, lineNumber);
+        ushort csr = ParseCsr(line, ref position, lineNumber);
+        byte rs1 = ParseRegister(line, ref position, lineNumber);
+        EnsureNoOperands(line, position, lineNumber);
+
+        return new ITypeInstruction(OpCode.ISYS, Funct3.CSRRW, rd, rs1, csr);
+    }
+
+    private static IInstruction ParseSysImmediate(List<Token> line, ref int position, int lineNumber, Funct12 funct12)
+    {
+        EnsureNoOperands(line, position, lineNumber);
+
+        return new ITypeInstruction(OpCode.ISYS, Funct3.SYSSPECIAL, 0, 0, (ushort)funct12);
+    }
+
 
     private static byte ParseRegister(List<Token> line, ref int position, int lineNumber)
     {
@@ -143,18 +141,12 @@ public static class Parser
             throw new FormatException($"Line {lineNumber}: invalid immediate '{token.Value}'.");
         }
 
-        if (value is < 0 or > ushort.MaxValue)
+        if (value is < 0 or > 0x0FFF)
         {
-            throw new FormatException($"Line {lineNumber}: immediate '{token.Value}' is out of range 0-65535.");
+            throw new FormatException($"Line {lineNumber}: immediate '{token.Value}' is out of range 0-4095.");
         }
 
         return (ushort)value;
-    }
-
-    private static WaitForInterruptInstruction ParseWaitForInterrupt(List<Token> line, ref int position, int lineNumber)
-    {
-        EnsureNoOperands(line, position, lineNumber);
-        return new WaitForInterruptInstruction();
     }
 
     private static Token Expect(List<Token> line, ref int position, TokenType type, string description)
@@ -181,6 +173,67 @@ public static class Parser
         if (position < line.Count)
         {
             throw new FormatException($"Line {lineNumber}: unexpected token '{line[position].Value}'.");
+        }
+    }
+
+    private static byte[] ToLittleEndianBytes(uint instruction)
+    {
+        byte[] bytes = new byte[4];
+        BinaryPrimitives.WriteUInt32LittleEndian(bytes, instruction);
+        return bytes;
+    }
+
+    private sealed record ITypeInstruction(OpCode OpCode, Funct3 Funct3, byte Rd, byte Rs1, ushort Immediate) : IInstruction
+    {
+        public byte[] Encode(Dictionary<string, ushort> resolvedLabels, ushort instructionAddress)
+        {
+            if (Immediate > 0x0FFF)
+            {
+                throw new InvalidOperationException($"Immediate 0x{Immediate:X4} does not fit in the 12-bit I-type field.");
+            }
+
+            uint instruction = ((uint)Immediate << 20)
+                | ((uint)Rs1 << 15)
+                | ((uint)Funct3 << 12)
+                | ((uint)Rd << 7)
+                | (uint)OpCode;
+
+            return ToLittleEndianBytes(instruction);
+        }
+    }
+
+    private sealed record BranchInstruction(Funct3 Funct3, byte Rs1, byte Rs2, string Label) : IInstruction
+    {
+        public byte[] Encode(Dictionary<string, ushort> resolvedLabels, ushort instructionAddress)
+        {
+            if (!resolvedLabels.TryGetValue(Label, out ushort targetAddress))
+            {
+                throw new KeyNotFoundException($"Unknown label '{Label}'.");
+            }
+
+            int offset = targetAddress - instructionAddress;
+
+            if ((offset & 1) != 0)
+            {
+                throw new InvalidOperationException($"Label '{Label}' resolved to an unaligned branch offset {offset}.");
+            }
+
+            if (offset is < -4096 or > 4094)
+            {
+                throw new InvalidOperationException($"Label '{Label}' resolved to a branch offset {offset}, which does not fit in the 13-bit B-type field.");
+            }
+
+            uint immediate = (uint)offset & 0x1FFF;
+            uint instruction = (((immediate >> 12) & 0b1) << 31)
+                | (((immediate >> 5) & 0b11_1111) << 25)
+                | ((uint)Rs2 << 20)
+                | ((uint)Rs1 << 15)
+                | ((uint)Funct3 << 12)
+                | (((immediate >> 1) & 0b1111) << 8)
+                | (((immediate >> 11) & 0b1) << 7)
+                | (uint)OpCode.BBRANCH;
+
+            return ToLittleEndianBytes(instruction);
         }
     }
 }

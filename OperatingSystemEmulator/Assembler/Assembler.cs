@@ -24,7 +24,7 @@ public class Assembler
         (List<IInstruction> instructions, Dictionary<string, int> labelToInstructionIndex) = Parser.Parse(tokens);
         Dictionary<string, ushort> resolvedLabels = ResolveLabels(instructions, labelToInstructionIndex, baseAddress);
 
-        return InstructionEncoder.Encode(instructions, resolvedLabels);
+        return InstructionEncoder.Encode(instructions, resolvedLabels, baseAddress);
     }
 
     private static Dictionary<string, ushort> ResolveLabels(List<IInstruction> instructions, Dictionary<string, int> labelToInstructionIndex, ushort baseAddress)
