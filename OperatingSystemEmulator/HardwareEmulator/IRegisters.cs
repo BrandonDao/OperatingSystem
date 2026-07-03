@@ -5,8 +5,8 @@ namespace HardwareEmulator;
 
 public interface IRegisters
 {
-    public ushort PC { get; set; }
+    public uint PC { get; set; }
 
-    public ushort this[GPR gprIndex] { get; set; }
-    public ushort this[CSR csrIndex] { get; set; }
+    public uint this[GPR gprIndex] { get; set; }
+    public uint this[CSR csrIndex] { get; set; }
 }

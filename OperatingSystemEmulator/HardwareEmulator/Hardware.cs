@@ -10,24 +10,23 @@ public partial class Hardware
     private Memory<byte> currentProgram;
 
     private readonly HardwareDebugLogger hardwareLogger;
-    private readonly CPUDebugLogger cpuLogger;
 
     public IOperatingSystem? OS { get; private set; }
 
     public ILogOutput DebugLogOutput { get; }
 
-    public CPU CPU { get; } = new();
+    public CPU CPU { get; }
     public Memory<byte> Memory { get; } = new byte[Config.MemorySize];
 
     // magic: these should be memory mapped values
-    public ushort MTime { get; private set; }
-    public ushort MTimeCmp { get; set; }
+    public uint MTime { get; private set; }
+    public uint MTimeCmp { get; set; }
 
     public Hardware(ILogOutput logOutput)
     {
         DebugLogOutput = logOutput;
         hardwareLogger = new HardwareDebugLogger(this, logOutput);
-        cpuLogger = new CPUDebugLogger(this, logOutput);
+        CPU = new CPU(this);
     }
 
     public void TickClock()
@@ -36,12 +35,12 @@ public partial class Hardware
         if (MTime >= MTimeCmp)
         {
             hardwareLogger.Log($"mtimer expired; raising interrupt pending flag");
-            CPU.GlobalCSRs[GlobalCSR.PendingTimerInterrupt] = 1;
+            CPU.Registers[CSR.PendingTimerInterrupt] = 1;
         }
 
-        if (CPU.GlobalCSRs[GlobalCSR.PendingTimerInterrupt] == 1)
+        if (CPU.Registers[CSR.PendingTimerInterrupt] == 1)
         {
-            CPU.GlobalCSRs[GlobalCSR.PendingTimerInterrupt] = 0;
+            CPU.Registers[CSR.PendingTimerInterrupt] = 0;
             CPU.State = CPUState.Running;
             TriggerException(ExceptionCause.TimerInterrupt);
         }
@@ -49,7 +48,7 @@ public partial class Hardware
         switch (CPU.State)
         {
             case CPUState.WaitingForInterrupt:
-                cpuLogger.Log($"Waiting for interrupt");
+                CPU.DebugLogger.Log($"Waiting for interrupt");
                 break;
             case CPUState.Running:
                 ExecuteInstruction();
@@ -67,7 +66,9 @@ public partial class Hardware
 
         // magic:
         CPU.SetMode(PrivilegeMode.Kernel);
-        SetGlobalCSR(GlobalCSR.EVec, 0xBDA0);
+        AddI(rDestination: GPR.x1, rSource: GPR.x0, immediate: 0xBDA0); // set x1 = 0xBDA0
+        CSRReadWrite(rDestination: GPR.x0, GPR.x1, CSR.EVec); // set EVec = x1
+        AddI(rDestination: GPR.x1, rSource: GPR.x0, immediate: 0); // clear x1
         CPU.SetMode(PrivilegeMode.User);
 
         OS.Boot();
@@ -84,7 +85,7 @@ public partial class Hardware
         hardwareLogger.Log($"Exception triggered: {cause}");
 
         CPU.Registers[CSR.EPC] = (ushort)(CPU.Registers.PC - Constants.InstructionSize); // Point EPC to the instruction at the time of the exception
-        CPU.Registers.PC = CPU.GlobalCSRs[GlobalCSR.EVec];
+        CPU.Registers.PC = CPU.Registers[CSR.EVec];
 
         OS.HandleException();
     }

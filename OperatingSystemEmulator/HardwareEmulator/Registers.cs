@@ -1,46 +1,62 @@
-using HardwareEmulator.Enums;
 using HardwareEmulator.Utility;
+using HardwareEmulator.Utility.DebugLoggers;
 using ISA;
 
 namespace HardwareEmulator;
 
-public class GlobalCSRs
+public class Registers(Hardware hardware) : IRegisters
 {
-    private readonly Dictionary<GlobalCSR, ushort> CSRs;
-
-    public GlobalCSRs()
+    private class RegistersDebugLogger(Hardware hardware)
+        : DebugLogger(hardware, hardware.DebugLogOutput)
     {
-        CSRs = Enum.GetValues<GlobalCSR>().ToDictionary(csr => csr, csr => (ushort)0);
+        public override void Log(string message) => base.Log("Registers", message);
     }
 
-    public ushort this[GlobalCSR csrIndex]
+    private readonly RegistersDebugLogger debugLogger = new(hardware);
+
+    private readonly Memory<uint> GPRs = new uint[Constants.GPRCount];
+    private readonly Dictionary<CSR, uint> CSRs
+        = Enum.GetValues<CSR>()
+            .Where(csr => !GlobalCSRSet.Set.Contains(csr))
+            .ToDictionary(csr => csr, csr => (uint)0);
+
+    private static readonly Dictionary<CSR, uint> globalCSRs;
+    static Registers() => globalCSRs = GlobalCSRSet.Set.ToDictionary(csr => csr, csr => (uint)0);
+
+
+    public uint PC { get; set; }
+
+    public uint this[CSR csrIndex]
     {
-        get => CSRs[csrIndex];
-        set => CSRs[csrIndex] = value;
+        get
+        {
+            if (GlobalCSRSet.Set.Contains(csrIndex))
+            {
+                return globalCSRs[csrIndex];
+            }
+            return CSRs[csrIndex];
+        }
+        set
+        {
+            if (GlobalCSRSet.Set.Contains(csrIndex))
+            {
+                globalCSRs[csrIndex] = value;
+                return;
+            }
+            CSRs[csrIndex] = value;
+        }
     }
-}
-
-public class Registers : IRegisters
-{
-    private readonly Memory<ushort> GPRs;
-    private readonly Dictionary<CSR, ushort> CSRs;
-
-    public Registers()
-    {
-        GPRs = new ushort[Constants.GPRCount];
-        CSRs = Enum.GetValues<CSR>().ToDictionary(csr => csr, csr => (ushort)0);
-    }
-
-    public ushort PC { get; set; }
-
-    public ushort this[CSR csrIndex]
-    {
-        get => CSRs[csrIndex];
-        set => CSRs[csrIndex] = value;
-    }
-    public ushort this[GPR gprIndex]
+    public uint this[GPR gprIndex]
     {
         get => GPRs.Span[(int)gprIndex];
-        set => GPRs.Span[(int)gprIndex] = value;
+        set
+        {
+            if(gprIndex == GPR.Zero)
+            {
+                debugLogger.Log($"Attempted to write to the Zero register, which is read-only. Ignoring write of value {value}.");
+                return;
+            }
+            GPRs.Span[(int)gprIndex] = value;
+        }
     }
 }

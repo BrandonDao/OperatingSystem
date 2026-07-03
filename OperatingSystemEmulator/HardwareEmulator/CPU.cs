@@ -1,4 +1,5 @@
 using HardwareEmulator.Enums;
+using HardwareEmulator.Utility.DebugLoggers;
 
 namespace HardwareEmulator;
 
@@ -8,7 +9,7 @@ public enum CPUState
     WaitingForInterrupt
 }
 
-public class CPU
+public class CPU(Hardware hardware)
 {
     private PrivilegeMode mode = PrivilegeMode.Invalid;
     public PrivilegeMode Mode
@@ -19,9 +20,10 @@ public class CPU
 
         private set => mode = value;
     }
-    public GlobalCSRs GlobalCSRs { get; } = new();
-    public Registers Registers { get; } = new();
 
+    public CPUDebugLogger DebugLogger { get; } = new(hardware, hardware.DebugLogOutput);
+
+    public Registers Registers { get; } = new(hardware);
     public CPUState State { get; set; }
 
     /// <summary>

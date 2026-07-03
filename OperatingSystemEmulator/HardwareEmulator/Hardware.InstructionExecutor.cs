@@ -1,4 +1,3 @@
-using HardwareEmulator.Enums;
 using HardwareEmulator.Utility;
 using ISA;
 
@@ -13,102 +12,56 @@ public partial class Hardware
             throw new InvalidOperationException("No program loaded.");
         }
 
-        ushort pc = CPU.Registers.PC;
-        OpCode opCode = (OpCode)currentProgram.Span[pc];
+        uint actualPC = CPU.Registers.PC;
+
+        if (actualPC > int.MaxValue)
+        {
+            throw new InvalidOperationException($"PC value {actualPC} is too large for C# array indexing :(");
+        }
+        int pc = (int)actualPC;
+
+        uint instruction = currentProgram.ReadI32(pc);
         CPU.Registers.PC += Constants.InstructionSize;
+
+        OpCode opCode = (OpCode)(instruction & 0b1111111);
 
         switch (opCode)
         {
-            case OpCode.NOP:
-                Nop();
-                break;
+            case OpCode.IALU: ExecuteIALU(instruction); break;
+            case OpCode.ISYS: ExecuteISYS(instruction); break;
+            case OpCode.BBRANCH: ExecuteBBranch(instruction); break;
 
-            case OpCode.JMP:
-                Jump(address: currentProgram.ReadI16(pc + 2));
-                break;
-
-            case OpCode.SET:
-                Set(gpr: (GPR)currentProgram.ReadI8(pc + 1),
-                    value: currentProgram.ReadI16(pc + 2));
-                break;
-            case OpCode.INC:
-                Increment(gpr: (GPR)currentProgram.ReadI8(pc + 1));
-                break;
-
-            case OpCode.SYSCALL:
-                TriggerException(ExceptionCause.SysCall);
-                break;
-            case OpCode.SETGCSR:
-                SetGlobalCSR(globalCsr: (GlobalCSR)currentProgram.ReadI8(pc + 1),
-                       value: currentProgram.ReadI16(pc + 2));
-                break;
-            case OpCode.WFI:
-                WaitForInterrupt();
-                break;
-
-            case OpCode.JLT10:
-                JumpIfLT10(
-                    condition: (GPR)currentProgram.ReadI8(pc + 1),
-                    jumpAddress: currentProgram.ReadI16(pc + 2)
-                );
-                break;
+            default: throw new NotImplementedException($"OpCode {opCode} is not implemented yet.");
         }
-
     }
 
+    private static (GPR rd, Funct3 funct3, GPR rs1, ushort imm) DecodeIType(uint instruction)
+        => ((GPR)instruction.GetBits(7, 11),
+            (Funct3)instruction.GetBits(12, 14),
+            (GPR)instruction.GetBits(15, 19),
+            (ushort)instruction.GetBits(20, 31));
 
-
-    public void SetCSR(CSR globalCsr, ushort value)
+    private static (Funct3 funct3, GPR rs1, GPR rs2, int imm) DecodeBType(uint instruction)
     {
-        cpuLogger.Log($"Attempting to set CSR {globalCsr} to 0x{value:X4}");
-        if (CPU.Mode == PrivilegeMode.User)
+        int imm = (int)((instruction.GetBits(8, 11) << 1)
+            | (instruction.GetBits(25, 30) << 5)
+            | (instruction.GetBit(7) << 11)
+            | (instruction.GetBit(31) << 12));
+
+        if ((imm & 0x1000) != 0)
         {
-            TriggerException(ExceptionCause.IllegalInstruction);
+            imm |= unchecked((int)0xFFFFE000);
         }
-        CPU.Registers[globalCsr] = value;
-    }
-    public void SetGlobalCSR(GlobalCSR globalCsr, ushort value)
-    {
-        cpuLogger.Log($"Attempting to set CSR {globalCsr} to 0x{value:X4}");
-        if (CPU.Mode == PrivilegeMode.User)
-        {
-            TriggerException(ExceptionCause.IllegalInstruction);
-        }
-        CPU.GlobalCSRs[globalCsr] = value;
+
+        return ((Funct3)instruction.GetBits(12, 14),
+            (GPR)instruction.GetBits(15, 19),
+            (GPR)instruction.GetBits(20, 24),
+            imm);
     }
 
-    public void Set(GPR gpr, ushort value)
+    private void Branch(int offset)
     {
-        CPU.Registers[gpr] = value;
-        cpuLogger.Log($"{gpr} set to 0x{value:X4}");
-    }
-    public void Increment(GPR gpr)
-    {
-        CPU.Registers[gpr]++;
-        cpuLogger.Log($"{gpr} incremented; is now 0x{CPU.Registers[gpr]:X4}");
-    }
-    public void Jump(ushort address)
-    {
-        cpuLogger.Log($"Jumping to 0x{address:X4}");
-        CPU.Registers.PC = (ushort)(address - Constants.InstructionSize);
-    }
-    public void JumpIfLT10(GPR condition, ushort jumpAddress)
-    {
-        if (CPU.Registers[condition] < 10)
-        {
-            cpuLogger.Log($"JLT10 Magic: {condition} is less than 10");
-            Jump(jumpAddress);
-        }
-        else
-        {
-            cpuLogger.Log($"JLT10 Magic: Not jumping because {condition} is not less than 10");
-        }
-    }
-    public void Nop() => cpuLogger.Log("NOP executed");
-
-    public void WaitForInterrupt()
-    {
-        cpuLogger.Log($"Switching CPU state to {nameof(CPUState.WaitingForInterrupt)}");
-        CPU.State = CPUState.WaitingForInterrupt;
+        CPU.DebugLogger.Log($"Branching to 0x{CPU.Registers.PC + offset - Constants.InstructionSize:X4}");
+        CPU.Registers.PC = (uint)(CPU.Registers.PC + offset - Constants.InstructionSize);
     }
 }
