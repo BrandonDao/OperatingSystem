@@ -58,7 +58,9 @@ public partial class BuddyAllocator : IAllocator
         uint targetOrderIdx = GetOrderIndex(size);
         uint orderIdx = targetOrderIdx;
 
-        while (orders[orderIdx].Head is null || orders[orderIdx].Head.Size < size)
+
+        FreeBlock? head = orders[orderIdx].Head; // local for Head to ensure compiler nullability checks work as intended
+        while (head is null || head.Size < size)
         {
             orderIdx++;
             if (orderIdx >= orders.Length)
@@ -66,38 +68,41 @@ public partial class BuddyAllocator : IAllocator
                 debugLogger.Log($"Alloc Failed: requested size ({size}) is too large");
                 return NullAddress;
             }
+            // update local head
+            head = orders[orderIdx].Head;
         }
 
         while (orderIdx > targetOrderIdx)
         {
-            uint splitSize = (uint)(orders[orderIdx].BlockSize / 2);
-            uint leftStart = orders[orderIdx].Head.Start;
+            uint splitSize = orders[orderIdx].BlockSize / 2;
+            uint leftStart = head.Start;
             uint rightStart = leftStart + splitSize;
 
-            orders[orderIdx].Head = orders[orderIdx].Head.Next;
+            orders[orderIdx].Head = head.Next;
             orders[orderIdx].FlipBuddyBit(leftStart);
 
             // go down an order
             orderIdx--;
             FreeBlock newRightBlock = new(rightStart, splitSize);
             FreeBlock newLeftBlock = new(leftStart, splitSize, newRightBlock);
-            // orders[orderIdx].FlipBuddyBit(newLeftBlock.Start);
 
-            FreeBlock? oldSentinel = orders[orderIdx].Sentinel;
-
-            FreeBlock current = oldSentinel;
+            // find where to add the newly-split blocks
+            FreeBlock current = orders[orderIdx].Sentinel;
             while (current.Next is not null && current.Next.Start < newLeftBlock.Start)
             {
                 current = current.Next;
             }
+            // split
             newRightBlock.Next = current.Next;
             current.Next = newLeftBlock;
+
+            // head should REALLY be non-null because we just split
+            head = orders[orderIdx].Head!;
         }
 
-        FreeBlock allocatedBlock = orders[orderIdx].Head
-            ?? throw new OutOfMemoryException("No free blocks available (There's a bug if this is reached)");
+        FreeBlock allocatedBlock = head;
 
-        orders[orderIdx].Head = orders[orderIdx].Head.Next;
+        orders[orderIdx].Head = allocatedBlock.Next;
         orders[orderIdx].FlipBuddyBit(allocatedBlock.Start);
 
         debugLogger.Log($"Allocated block (Size {allocatedBlock.Size} @ 0x{allocatedBlock.Start:X4})");
