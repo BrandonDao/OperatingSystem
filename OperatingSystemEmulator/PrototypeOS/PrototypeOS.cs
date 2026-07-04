@@ -44,6 +44,10 @@ public partial class OperatingSystem : IOperatingSystem
     {
         Process magicShellProcess = MagicallyGetProcess(Config.MagicShellProgramPath, "magic_shell");
 
+        hardware.AddI(rDestination: GPR.x1, rSource: GPR.x0, immediate: 0xBDA0); // set x1 = 0xBDA0
+        hardware.CSRReadWrite(rDestination: GPR.x0, GPR.x1, CSR.EVec); // set EVec = x1
+        hardware.AddI(rDestination: GPR.x1, rSource: GPR.x0, immediate: 0); // clear x1
+
         IRunQueue runQueue = RRRunQueue.Create(magicShellProcess);
         IScheduler scheduler = Schedulers.Scheduler.Create(hardware, runQueue);
         dependencies = new BootedDependencies(runQueue, scheduler);
@@ -51,8 +55,6 @@ public partial class OperatingSystem : IOperatingSystem
         debugLogger.Log("Created scheduler with magic shell process");
 
         Scheduler.Schedule();
-
-        hardware.MTimeCmp = hardware.MTime + Scheduler.BaseTimeSlice;
     }
 
     public void HandleException()

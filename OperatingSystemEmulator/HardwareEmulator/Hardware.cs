@@ -63,14 +63,6 @@ public partial class Hardware
     public void LoadOperatingSystem(IOperatingSystem operatingSystem)
     {
         OS = operatingSystem;
-
-        // magic:
-        CPU.SetMode(PrivilegeMode.Kernel);
-        AddI(rDestination: GPR.x1, rSource: GPR.x0, immediate: 0xBDA0); // set x1 = 0xBDA0
-        CSRReadWrite(rDestination: GPR.x0, GPR.x1, CSR.EVec); // set EVec = x1
-        AddI(rDestination: GPR.x1, rSource: GPR.x0, immediate: 0); // clear x1
-        CPU.SetMode(PrivilegeMode.User);
-
         OS.Boot();
     }
 
