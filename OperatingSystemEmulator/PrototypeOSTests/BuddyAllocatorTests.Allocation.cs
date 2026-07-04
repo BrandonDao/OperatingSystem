@@ -259,6 +259,33 @@ public partial class BuddyAllocatorTests
     // -------------------------------------------------------------------------
 
     [Fact]
+    public void Allocate_SplitIntoOrderWithExistingLowerBlock_InsertsInSortedOrder()
+    {
+        BuddyAllocator allocator = MakeAllocator();
+
+        // Allocate two 4-byte buddies, then free only the first using the same
+        // raw size it was requested with. That leaves a smaller-than-order free
+        // block at address 0 in order 1 while the buddy remains allocated.
+        uint first = allocator.Allocate(3);
+        uint second = allocator.Allocate(4);
+        allocator.Deallocate(first, 3);
+
+        // The next 4-byte request must consult the undersized free block at 0,
+        // split the next higher-order block, and insert the new pair after it.
+        uint third = allocator.Allocate(4);
+        uint fourth = allocator.Allocate(4);
+
+        Assert.NotEqual(NullAddress, first);
+        Assert.NotEqual(NullAddress, second);
+        Assert.NotEqual(NullAddress, third);
+        Assert.NotEqual(NullAddress, fourth);
+        Assert.Equal(0U, first);
+        Assert.Equal(4U, second);
+        Assert.Equal(0U, third);
+        Assert.Equal(8U, fourth);
+    }
+
+    [Fact]
     public void Allocate_SmallBlock_MakesBuddyAvailableAtSameOrder()
     {
         // Allocating 2 B forces the pool to split all the way down to order 0.
