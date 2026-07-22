@@ -9,10 +9,10 @@ public static class Constants
 
 public static class Config
 {
-    public const int PageSize = 1 << 11; // 2KB
-    public const int MemorySize = 1 << 20; // 1MB
-    public const int PageCount = MemorySize / PageSize; // 512 pages (max 4 bytes per PTE to fit in a page)
-    
+    public const int PageSize = 1 << 12; // 4KB
+    public const int MemorySize = 1 << 30; // 1GB
+    public const int PageCount = MemorySize / PageSize;
+
     // public const ushort KSpaceSize = MemorySize / 2;
     // public const ushort KSpaceBaseAddress = MemorySize - KSpaceSize;
     // public const ushort KStackSize = 16;
@@ -21,3 +21,4 @@ public static class Config
     // public const ushort USpaceSize = MemorySize / 2;
     // public const ushort USpaceBaseAddress = 0;
 }
+

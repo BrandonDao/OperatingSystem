@@ -1,29 +1,29 @@
 using HardwareEmulator;
+using HardwareEmulator.Paging;
 using HardwareEmulator.Utility.DebugLoggers;
 
 namespace PrototypeOS.Memory;
 
-public partial class BuddyAllocator : IAllocator
+public partial class BuddyAllocator : IPageAllocator
 {
-    public class BuddyAllocatorDebugLogger(Hardware hardware)
-        : DebugLogger(hardware, hardware.DebugLogOutput)
+    public class BuddyAllocatorDebugLogger(IOperatingSystem os)
+        : DebugLogger(os.Hardware, os.Hardware.DebugLogOutput)
     {
         public override void Log(string message) => base.Log(source: "BuddyAllocator", message);
     }
 
-    private const uint NullAddress = uint.MaxValue;
+    private readonly IOperatingSystem os;
+    private readonly BuddyAllocatorDebugLogger debugLogger;
+    private readonly uint minBlockSize;
+    private readonly uint maxBlockSize;
+    private readonly Order[] orders;
 
-    readonly BuddyAllocatorDebugLogger debugLogger;
-    readonly uint minBlockSize;
-    readonly uint maxBlockSize;
-    readonly Order[] orders;
-
-    /// <param name="memory">The memory to be managed</param>
     /// <param name="orderCount">Number of orders</param>
     /// <param name="minBlockSize">Minimum block size (measured in bytes)</param>
-    public BuddyAllocator(Hardware hardware, int orderCount, uint minBlockSize)
+    public BuddyAllocator(IOperatingSystem os, int orderCount, uint minBlockSize)
     {
-        debugLogger = new BuddyAllocatorDebugLogger(hardware);
+        this.os = os;
+        debugLogger = new BuddyAllocatorDebugLogger(os);
 
         this.minBlockSize = minBlockSize;
         maxBlockSize = minBlockSize << (orderCount - 1);
@@ -40,24 +40,22 @@ public partial class BuddyAllocator : IAllocator
     /// Allocates a block of memory of the specified size.
     /// </summary>
     /// <param name="size">The size of the block to allocate.</param>
-    /// <returns>The address of the allocated block, or uint.MaxValue if allocation fails.</returns>
     /// <exception cref="OutOfMemoryException"></exception>
-    public uint Allocate(uint size)
+    public Page? Allocate(uint size)
     {
         if (size == 0)
         {
             debugLogger.Log("Alloc Failed: requested size is zero");
-            return NullAddress;
+            return null;
         }
         if (size > maxBlockSize)
         {
             debugLogger.Log($"Alloc Failed: requested size ({size}) is larger than the max block size ({maxBlockSize})");
-            return NullAddress;
+            return null;
         }
 
         uint targetOrderIdx = GetOrderIndex(size);
         uint orderIdx = targetOrderIdx;
-
 
         FreeBlock? head = orders[orderIdx].Head; // local for Head to ensure compiler nullability checks work as intended
         while (head is null || head.Size < size)
@@ -66,7 +64,7 @@ public partial class BuddyAllocator : IAllocator
             if (orderIdx >= orders.Length)
             {
                 debugLogger.Log($"Alloc Failed: requested size ({size}) is too large");
-                return NullAddress;
+                return null;
             }
             // update local head
             head = orders[orderIdx].Head;
@@ -106,11 +104,17 @@ public partial class BuddyAllocator : IAllocator
         orders[orderIdx].FlipBuddyBit(allocatedBlock.Start);
 
         debugLogger.Log($"Allocated block (Size {allocatedBlock.Size} @ 0x{allocatedBlock.Start:X4})");
-        return allocatedBlock.Start;
+
+        PrepNewPages(allocatedBlock);
+
+        uint firstPagePFN = Page.AddrToPFN(allocatedBlock.Start);
+        return os.MemMap[firstPagePFN];
     }
 
-    public void Deallocate(uint address, uint size)
+    public void Deallocate(Page page, uint size)
     {
+        uint address = page.Address;
+
         uint orderIdx = GetOrderIndex(size);
         Order order = orders[orderIdx];
         order.FlipBuddyBit(address);
@@ -143,6 +147,16 @@ public partial class BuddyAllocator : IAllocator
         {
             FreeBlock freedBlock = new(address, size, next: order.Head);
             order.Head = freedBlock;
+        }
+    }
+
+    private void PrepNewPages(FreeBlock block)
+    {
+        uint pageCount = block.Size / HardwareEmulator.Utility.Config.PageSize;
+
+        for (uint pfn = Page.AddrToPFN(block.Start); pfn < pageCount; pfn++)
+        {
+            os.MemMap[pfn].RefCount = 1;
         }
     }
 
