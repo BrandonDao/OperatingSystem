@@ -1,4 +1,3 @@
-using System.Transactions;
 using HardwareEmulator;
 using HardwareEmulator.Enums;
 using HardwareEmulator.Paging;
@@ -18,7 +17,7 @@ public partial class OperatingSystem : IOperatingSystem
     private IRunQueue RunQueue => dependencies.RunQueue;
     private IScheduler Scheduler => dependencies.Scheduler;
 
-    private static ushort nextPID = 0;
+    private static PID nextPID = (PID)0;
 
     public Hardware Hardware { get; }
 
@@ -43,8 +42,8 @@ public partial class OperatingSystem : IOperatingSystem
     private Process MagicallyGetProcess(string programFilepath, string processName)
     {
         byte[] program = File.ReadAllBytes(programFilepath);
-        ushort pid = GeneratePID();
-        return new(hardware, pid, parentPID: pid, processName, program);
+        PID pid = GeneratePID();
+        return new(Hardware, pid, parentPID: pid, processName, program);
     }
 
     public void Boot()
@@ -103,7 +102,7 @@ public partial class OperatingSystem : IOperatingSystem
     }
 
 
-    private static ushort GeneratePID() => nextPID++;
+    private static PID GeneratePID() => nextPID++;
     private void HandleSystemCall()
     {
         SyscallID syscallID = (SyscallID)registers[ABIRegister.SyscallID];
