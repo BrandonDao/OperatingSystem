@@ -1,3 +1,5 @@
+using HardwareEmulator.Utility;
+
 namespace HardwareEmulator.Paging;
 
 /// <summary>
@@ -5,7 +7,7 @@ namespace HardwareEmulator.Paging;
 /// </summary>
 public class Page(uint address)
 {
-    public static int Size { get; set; } = Utility.Config.PageSize;
+    public static int Size { get; set; } = Config.PageSize;
 
     public uint Address { get; } = address;
     public int RefCount { get; set; } = 0;
@@ -13,7 +15,7 @@ public class Page(uint address)
     /// <summary>
     /// Page Frame Number
     /// </summary>
-    public ushort PFN { get; } = AddrToPFN(address);
+    public PFN PFN { get; } = AddrToPFN(address);
 
-    public static ushort AddrToPFN(uint address) => (ushort)(address / Size);
+    public static PFN AddrToPFN(uint address) => (PFN)(address / Size);
 }
