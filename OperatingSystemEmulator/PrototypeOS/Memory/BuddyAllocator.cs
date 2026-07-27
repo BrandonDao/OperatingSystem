@@ -1,19 +1,12 @@
 using HardwareEmulator;
 using HardwareEmulator.Paging;
-using HardwareEmulator.Utility.DebugLoggers;
 
 namespace PrototypeOS.Memory;
 
 public partial class BuddyAllocator : IPageAllocator
 {
-    public class BuddyAllocatorDebugLogger(IOperatingSystem os)
-        : DebugLogger(os.Hardware, os.Hardware.DebugLogOutput)
-    {
-        public override void Log(string message) => base.Log(source: "BuddyAllocator", message);
-    }
-
     private readonly IOperatingSystem os;
-    private readonly BuddyAllocatorDebugLogger debugLogger;
+    private readonly DebugLogger debugLogger;
     private readonly uint minBlockSize;
     private readonly uint maxBlockSize;
     private readonly Order[] orders;
@@ -23,7 +16,7 @@ public partial class BuddyAllocator : IPageAllocator
     public BuddyAllocator(IOperatingSystem os, int orderCount, uint minBlockSize)
     {
         this.os = os;
-        debugLogger = new BuddyAllocatorDebugLogger(os);
+        debugLogger = new DebugLogger(os);
 
         this.minBlockSize = minBlockSize;
         maxBlockSize = minBlockSize << (orderCount - 1);
