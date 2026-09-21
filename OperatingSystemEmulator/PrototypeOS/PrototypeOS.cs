@@ -43,7 +43,7 @@ public partial class OperatingSystem : IOperatingSystem
     {
         byte[] program = File.ReadAllBytes(programFilepath);
         PID pid = GeneratePID();
-        return new(Hardware, pid, parentPID: pid, processName, program);
+        return new(pid, parentPID: pid, processName, program);
     }
 
     public void Boot()

@@ -5,11 +5,21 @@ using ISA;
 
 namespace PrototypeOS;
 
-public class MappedABIRegisters(Hardware hardware)
+public class MappedABIRegisters(IRegisters registers)
 {
-    private readonly Hardware backingHardware = hardware;
+    public IRegisters BackingRegisters { get; } = registers;
 
-    public Registers BackingRegisters { get; } = hardware.CPU.Registers;
+    /// <summary>
+    /// Wraps the CPU's live register file. Every instance built this way aliases the same registers.
+    /// </summary>
+    public MappedABIRegisters(Hardware hardware)
+        : this(hardware.CPU.Registers)
+    { }
+
+    /// <summary>
+    /// Wraps a fresh buffer that no other view can reach, suitable for saving a process' context into.
+    /// </summary>
+    public static MappedABIRegisters CreateDetached() => new(new DetachedRegisters());
 
     public uint this[ABIRegister miscRegister]
     {
@@ -33,12 +43,17 @@ public class MappedABIRegisters(Hardware hardware)
         }
         foreach (CSR csr in Enum.GetValues<CSR>())
         {
+            // global CSRs are machine-wide, not part of a process' context
+            if (GlobalCSRSet.Set.Contains(csr))
+            {
+                continue;
+            }
             target[csr] = source[csr];
         }
     }
     public MappedABIRegisters Clone()
     {
-        MappedABIRegisters clone = new(backingHardware);
+        MappedABIRegisters clone = CreateDetached();
         Copy(this, clone);
         return clone;
     }
