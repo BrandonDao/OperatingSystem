@@ -31,7 +31,7 @@ public class Process(PID pid, PID parentPID, string name, byte[] program)
     public ProcessStatus Status { get; set; } = ProcessStatus.New;
     public bool NeedsReschedule { get; set; } = false;
 
-    public MappedABIRegisters Registers { get; set; } = MappedABIRegisters.CreateDetached();
+    public SavedContext SavedContext { get; } = new();
 
     public Process(PID pid, PID parentPID, byte[] program)
         : this(pid, parentPID, $"process_{pid}", program)

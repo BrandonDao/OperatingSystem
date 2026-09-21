@@ -25,43 +25,43 @@ public class ContextSwitchTests
     }
 
     [Fact]
-    public void ProcessRegisters_AreIndependentBetweenProcesses()
+    public void SavedContexts_AreIndependentBetweenProcesses()
     {
         Process a = new((PID)1, (PID)1, "a", []);
         Process b = new((PID)2, (PID)2, "b", []);
 
-        a.Registers[ABIRegister.a0] = 111;
-        b.Registers[ABIRegister.a0] = 222;
+        a.SavedContext[(GPR)ABIRegister.a0] = 111;
+        b.SavedContext[(GPR)ABIRegister.a0] = 222;
 
-        Assert.Equal(111u, a.Registers[ABIRegister.a0]);
-        Assert.Equal(222u, b.Registers[ABIRegister.a0]);
+        Assert.Equal(111u, a.SavedContext[(GPR)ABIRegister.a0]);
+        Assert.Equal(222u, b.SavedContext[(GPR)ABIRegister.a0]);
     }
 
     [Fact]
-    public void ProcessRegisters_AreIndependentOfTheHardwareRegisterFile()
+    public void SavedContext_IsIndependentOfTheHardwareRegisterFile()
     {
         Hardware hardware = CreateHardware();
         Process process = new((PID)1, (PID)1, "a", []);
 
         hardware.CPU.Registers[GPR.x10] = 555;
-        process.Registers[ABIRegister.a0] = 111;
+        process.SavedContext[GPR.x10] = 111;
 
         Assert.Equal(555u, hardware.CPU.Registers[GPR.x10]);
-        Assert.Equal(111u, process.Registers[ABIRegister.a0]);
+        Assert.Equal(111u, process.SavedContext[GPR.x10]);
     }
 
     [Fact]
-    public void Copy_MovesValuesIntoTheTargetWithoutAliasingTheSource()
+    public void SaveFrom_ThenMutatingTheLiveRegisters_LeavesTheSavedContextAlone()
     {
         Hardware hardware = CreateHardware();
         MappedABIRegisters live = new(hardware);
-        MappedABIRegisters saved = MappedABIRegisters.CreateDetached();
+        SavedContext saved = new();
 
         live.PC = 0x40;
         live[GPR.x5] = 123;
         live[CSR.EPC] = 0x80;
 
-        MappedABIRegisters.Copy(source: live, target: saved);
+        saved.SaveFrom(live);
         live[GPR.x5] = 999;
 
         Assert.Equal(0x40u, saved.PC);
@@ -70,39 +70,85 @@ public class ContextSwitchTests
     }
 
     [Fact]
-    public void Copy_LeavesGlobalCSRsAlone()
+    public void RestoreTo_PutsEveryGPRBackOnTheLiveRegisters()
     {
         Hardware hardware = CreateHardware();
         MappedABIRegisters live = new(hardware);
-        MappedABIRegisters saved = MappedABIRegisters.CreateDetached();
+        SavedContext saved = new();
 
-        live[CSR.EVec] = 0xBDA0;
-        MappedABIRegisters.Copy(source: live, target: saved);
+        for (int i = 1; i < HardwareEmulator.Utility.Constants.GPRCount; i++)
+        {
+            saved[(GPR)i] = (uint)(0x100 + i);
+        }
 
-        // the global CSR survived the save...
-        Assert.Equal(0xBDA0u, live[CSR.EVec]);
-        // ...and was never written into the per-process save area
-        Assert.Throws<InvalidOperationException>(() => saved[CSR.EVec]);
+        saved.RestoreTo(live);
+
+        for (int i = 1; i < HardwareEmulator.Utility.Constants.GPRCount; i++)
+        {
+            Assert.Equal((uint)(0x100 + i), live[(GPR)i]);
+        }
     }
 
     [Fact]
-    public void Copy_DoesNotWriteToX0()
+    public void SavedContext_HasNoSlotForGlobalCSRs()
     {
-        MappedABIRegisters saved = MappedABIRegisters.CreateDetached();
+        SavedContext saved = new();
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => saved[CSR.EVec]);
+        Assert.Throws<ArgumentOutOfRangeException>(() => saved[CSR.PendingTimerInterrupt] = 1);
+    }
+
+    [Fact]
+    public void RestoreTo_LeavesGlobalCSRsUntouched()
+    {
+        Hardware hardware = CreateHardware();
+        MappedABIRegisters live = new(hardware);
+        SavedContext saved = new();
+
+        live[CSR.EVec] = 0xBDA0;
+        saved.SaveFrom(live);
+        saved.RestoreTo(live);
+
+        Assert.Equal(0xBDA0u, live[CSR.EVec]);
+    }
+
+    [Fact]
+    public void SavedContext_IgnoresWritesToX0()
+    {
+        SavedContext saved = new();
         saved[GPR.Zero] = 42;
 
         Assert.Equal(0u, saved[GPR.Zero]);
     }
 
     [Fact]
-    public void Schedule_SavesTheOutgoingProcessRegistersAndRestoresTheIncomingOnes()
+    public void SavedContext_CanBeBackedByAnOffsetIntoSharedStorage()
+    {
+        // the seam for moving save areas into emulated memory later
+        Memory<byte> memory = new byte[SavedContext.Layout.Size * 4];
+        SavedContext first = new(memory, baseOffset: 0);
+        SavedContext second = new(memory, baseOffset: SavedContext.Layout.Size);
+
+        first[GPR.x5] = 111;
+        second[GPR.x5] = 222;
+
+        Assert.Equal(111u, first[GPR.x5]);
+        Assert.Equal(222u, second[GPR.x5]);
+    }
+
+    [Fact]
+    public void SavedContext_RejectsStorageTooSmallForTheLayout()
+        => Assert.Throws<ArgumentException>(() => new SavedContext(new byte[SavedContext.Layout.Size - 1], baseOffset: 0));
+
+    [Fact]
+    public void Schedule_SavesTheOutgoingProcessContextAndRestoresTheIncomingOne()
     {
         Hardware hardware = CreateHardware();
         Process first = new((PID)1, (PID)1, "first", []);
         Process second = new((PID)2, (PID)2, "second", []);
 
-        second.Registers[ABIRegister.a0] = 222;
-        second.Registers[CSR.EPC] = 0x80;
+        second.SavedContext[GPR.x10] = 222;
+        second.SavedContext[CSR.EPC] = 0x80;
 
         IRunQueue runQueue = RRRunQueue.Create(first);
         IScheduler scheduler = CreateSettledScheduler(hardware, runQueue, second);
@@ -114,8 +160,8 @@ public class ContextSwitchTests
 
         Assert.Equal(second, runQueue.Current);
         // the outgoing process' live state was saved
-        Assert.Equal(111u, first.Registers[ABIRegister.a0]);
-        Assert.Equal(0x40u, first.Registers[CSR.EPC]);
+        Assert.Equal(111u, first.SavedContext[GPR.x10]);
+        Assert.Equal(0x40u, first.SavedContext[CSR.EPC]);
         // the incoming process' saved state is now live
         Assert.Equal(222u, hardware.CPU.Registers[GPR.x10]);
         Assert.Equal(0x80u, hardware.CPU.Registers[CSR.EPC]);
@@ -139,6 +185,6 @@ public class ContextSwitchTests
 
         Assert.Equal(first, runQueue.Current);
         Assert.Equal(111u, hardware.CPU.Registers[GPR.x10]);
-        Assert.Equal(222u, second.Registers[ABIRegister.a0]);
+        Assert.Equal(222u, second.SavedContext[GPR.x10]);
     }
 }

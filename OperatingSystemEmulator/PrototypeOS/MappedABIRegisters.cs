@@ -1,25 +1,18 @@
 using HardwareEmulator;
 using HardwareEmulator.Enums;
-using HardwareEmulator.Utility;
 using ISA;
 
 namespace PrototypeOS;
 
-public class MappedABIRegisters(IRegisters registers)
+/// <summary>
+/// A view onto the CPU's register file that adds ABI names on top of the raw GPRs.
+/// It owns no storage, so every instance built from the same <see cref="Hardware"/> refers to the
+/// same registers. Saving and restoring a process' context goes through
+/// <see cref="SavedContext"/>, never between two of these.
+/// </summary>
+public class MappedABIRegisters(Hardware hardware)
 {
-    public IRegisters BackingRegisters { get; } = registers;
-
-    /// <summary>
-    /// Wraps the CPU's live register file. Every instance built this way aliases the same registers.
-    /// </summary>
-    public MappedABIRegisters(Hardware hardware)
-        : this(hardware.CPU.Registers)
-    { }
-
-    /// <summary>
-    /// Wraps a fresh buffer that no other view can reach, suitable for saving a process' context into.
-    /// </summary>
-    public static MappedABIRegisters CreateDetached() => new(new DetachedRegisters());
+    public Registers BackingRegisters { get; } = hardware.CPU.Registers;
 
     public uint this[ABIRegister miscRegister]
     {
@@ -31,30 +24,4 @@ public class MappedABIRegisters(IRegisters registers)
     public uint PC { get => BackingRegisters.PC; set => BackingRegisters.PC = value; }
     public uint this[GPR gprIndex] { get => BackingRegisters[gprIndex]; set => BackingRegisters[gprIndex] = value; }
     public uint this[CSR csrIndex] { get => BackingRegisters[csrIndex]; set => BackingRegisters[csrIndex] = value; }
-
-    public static void Copy(MappedABIRegisters source, MappedABIRegisters target)
-    {
-        target.PC = source.PC;
-
-        // skip x0 since it's always 0
-        for (int i = 1; i < Constants.GPRCount; i++)
-        {
-            target[(GPR)i] = source[(GPR)i];
-        }
-        foreach (CSR csr in Enum.GetValues<CSR>())
-        {
-            // global CSRs are machine-wide, not part of a process' context
-            if (GlobalCSRSet.Set.Contains(csr))
-            {
-                continue;
-            }
-            target[csr] = source[csr];
-        }
-    }
-    public MappedABIRegisters Clone()
-    {
-        MappedABIRegisters clone = CreateDetached();
-        Copy(this, clone);
-        return clone;
-    }
 }

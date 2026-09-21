@@ -60,8 +60,8 @@ public class Scheduler(Hardware hardware, IRunQueue runQueue) : IScheduler
     public void SetProcessNeedsReschedule(Process process) => process.NeedsReschedule = true;
     private void ContextSwitch(Process previous, Process next)
     {
-        MappedABIRegisters.Copy(source: registers, target: previous.Registers);
-        MappedABIRegisters.Copy(source: next.Registers, target: registers);
+        previous.SavedContext.SaveFrom(registers);
+        next.SavedContext.RestoreTo(registers);
         // magic: (shouldn't have to do this once programs are actually written to memory)
         hardware.SetProgram(next.Program);
         debugLogger.Log($"Context switched from {previous.Name} ({previous.PID}) to {next.Name} ({next.PID})");
