@@ -9,28 +9,26 @@ namespace PrototypeOS;
 /// A context switch copies the live hardware registers into here and copies the incoming
 /// process' bytes back out onto them.
 /// </para>
-/// magic: the backing bytes are process-local for now; they should eventually be a region of
+/// magic: the backing bytes are process-local for now; they should eventually be a slice of
 /// emulated memory handed out by the page allocator, which is what the
-/// <see cref="SavedContext(Memory{byte}, int)"/> overload is for.
+/// <see cref="SavedContext(Memory{byte})"/> overload is for.
 /// </summary>
 public partial class SavedContext
 {
     private readonly Memory<byte> storage;
-    private readonly int baseOffset;
 
     public SavedContext()
-        : this(new byte[Layout.Size], baseOffset: 0)
+        : this(new byte[Layout.Size])
     { }
 
-    public SavedContext(Memory<byte> storage, int baseOffset)
+    public SavedContext(Memory<byte> storage)
     {
-        if (baseOffset < 0 || storage.Length - baseOffset < Layout.Size)
+        if (storage.Length < Layout.Size)
         {
-            throw new ArgumentException($"Storage does not have {Layout.Size} bytes available at offset {baseOffset}.", nameof(storage));
+            throw new ArgumentException($"Storage must be at least {Layout.Size} bytes; got {storage.Length}.", nameof(storage));
         }
 
         this.storage = storage;
-        this.baseOffset = baseOffset;
     }
 
     public uint PC
@@ -95,6 +93,6 @@ public partial class SavedContext
         }
     }
 
-    private uint Read(int offset) => storage.ReadI32(baseOffset + offset);
-    private void Write(int offset, uint value) => storage.WriteI32(baseOffset + offset, value);
+    private uint Read(int offset) => storage.ReadI32(offset);
+    private void Write(int offset, uint value) => storage.WriteI32(offset, value);
 }

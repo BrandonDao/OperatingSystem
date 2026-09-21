@@ -1,5 +1,6 @@
 using HardwareEmulator;
 using HardwareEmulator.Enums;
+using HardwareEmulator.Utility;
 using ISA;
 using PrototypeOS;
 using PrototypeOS.RunQueues;
@@ -76,14 +77,14 @@ public class ContextSwitchTests
         MappedABIRegisters live = new(hardware);
         SavedContext saved = new();
 
-        for (int i = 1; i < HardwareEmulator.Utility.Constants.GPRCount; i++)
+        for (int i = 1; i < Constants.GPRCount; i++)
         {
             saved[(GPR)i] = (uint)(0x100 + i);
         }
 
         saved.RestoreTo(live);
 
-        for (int i = 1; i < HardwareEmulator.Utility.Constants.GPRCount; i++)
+        for (int i = 1; i < Constants.GPRCount; i++)
         {
             Assert.Equal((uint)(0x100 + i), live[(GPR)i]);
         }
@@ -122,23 +123,25 @@ public class ContextSwitchTests
     }
 
     [Fact]
-    public void SavedContext_CanBeBackedByAnOffsetIntoSharedStorage()
+    public void SavedContext_CanBeBackedByASliceOfSharedStorage()
     {
         // the seam for moving save areas into emulated memory later
         Memory<byte> memory = new byte[SavedContext.Layout.Size * 4];
-        SavedContext first = new(memory, baseOffset: 0);
-        SavedContext second = new(memory, baseOffset: SavedContext.Layout.Size);
+        SavedContext first = new(memory[..SavedContext.Layout.Size]);
+        SavedContext second = new(memory.Slice(SavedContext.Layout.Size, SavedContext.Layout.Size));
 
         first[GPR.x5] = 111;
         second[GPR.x5] = 222;
 
         Assert.Equal(111u, first[GPR.x5]);
         Assert.Equal(222u, second[GPR.x5]);
+        // the slice really is a window onto the shared buffer, at the offset it was cut at
+        Assert.Equal(222u, memory.ReadI32(SavedContext.Layout.Size + SavedContext.Layout.OffsetOf(GPR.x5)));
     }
 
     [Fact]
     public void SavedContext_RejectsStorageTooSmallForTheLayout()
-        => Assert.Throws<ArgumentException>(() => new SavedContext(new byte[SavedContext.Layout.Size - 1], baseOffset: 0));
+        => Assert.Throws<ArgumentException>(() => new SavedContext(new byte[SavedContext.Layout.Size - 1]));
 
     [Fact]
     public void Schedule_SavesTheOutgoingProcessContextAndRestoresTheIncomingOne()

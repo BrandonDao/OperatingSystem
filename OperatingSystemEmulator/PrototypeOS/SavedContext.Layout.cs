@@ -14,21 +14,33 @@ public partial class SavedContext
         /// The CSRs that belong to a process. The ones in <see cref="GlobalCSRSet"/> are
         /// machine-global and deliberately have no slot here.
         /// </summary>
-        private static readonly CSR[] savedCSRs =
-            [.. Enum.GetValues<CSR>()
-                .Where(csr => !GlobalCSRSet.Set.Contains(csr))
-                .OrderBy(csr => (byte)csr)];
+        private static readonly CSR[] savedCSRs;
+        private static readonly Dictionary<CSR, int> csrOffsets;
 
         public const int RegisterSize = sizeof(uint);
 
         public const int PCOffset = 0;
         // x0 is hardwired to 0, so only x1-x31 get a slot
         private const int GPRsOffset = PCOffset + RegisterSize;
-        private static readonly int CSRsOffset = GPRsOffset + ((Constants.GPRCount - 1) * RegisterSize);
+        private const int CSRsOffset = GPRsOffset + ((Constants.GPRCount - 1) * RegisterSize);
 
-        public static int Size { get; } = CSRsOffset + (savedCSRs.Length * RegisterSize);
+        public static int Size { get; }
 
         public static IReadOnlyList<CSR> SavedCSRs => savedCSRs;
+
+        static Layout()
+        {
+            savedCSRs =
+                [.. Enum.GetValues<CSR>()
+                    .Where(csr => !GlobalCSRSet.Set.Contains(csr))
+                    .OrderBy(csr => (byte)csr)];
+
+            csrOffsets = savedCSRs
+                .Select((csr, index) => (csr, offset: CSRsOffset + (index * RegisterSize)))
+                .ToDictionary(entry => entry.csr, entry => entry.offset);
+
+            Size = CSRsOffset + (savedCSRs.Length * RegisterSize);
+        }
 
         public static int OffsetOf(GPR gprIndex)
             => gprIndex == GPR.Zero
@@ -36,11 +48,8 @@ public partial class SavedContext
                 : GPRsOffset + (((int)gprIndex - 1) * RegisterSize);
 
         public static int OffsetOf(CSR csrIndex)
-        {
-            int index = Array.IndexOf(savedCSRs, csrIndex);
-            return index < 0
-                ? throw new ArgumentOutOfRangeException(nameof(csrIndex), $"CSR {csrIndex} is machine-global and has no per-process copy.")
-                : CSRsOffset + (index * RegisterSize);
-        }
+            => csrOffsets.TryGetValue(csrIndex, out int offset)
+                ? offset
+                : throw new ArgumentOutOfRangeException(nameof(csrIndex), $"CSR {csrIndex} is machine-global and has no per-process copy.");
     }
 }
