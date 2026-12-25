@@ -33,22 +33,23 @@ public class Scheduler(Hardware hardware, IRunQueue runQueue) : IScheduler
 
     public void Schedule()
     {
-        if (runQueue.Count == 0)
-        {
-            throw new InvalidOperationException("No processes to schedule.");
-        }
-
         Process previous = runQueue.Current;
+        previous.NeedsReschedule = false;
 
-        runQueue.Current = runQueue.Dequeue();
+        // Enqueue before dequeuing so that a process running alone gets scheduled again
         if (previous.Status != ProcessStatus.Stopped)
         {
             AddProcess(previous);
         }
+        if (runQueue.Count == 0)
+        {
+            throw new InvalidOperationException("No processes to schedule.");
+        }
+        runQueue.Current = runQueue.Dequeue();
 
         runQueue.Current.Status = ProcessStatus.Running;
         hardware.MTimeCmp = hardware.MTime + BaseTimeSlice;
-        debugLogger.Log($"Scheduling {runQueue.Current.Name} ({runQueue.Current.PID}) with time slice {BaseTimeSlice} ... previous was {previous.Name} ({previous.PID}) ");
+        debugLogger.Log($"Scheduling {runQueue.Current.Name} ({runQueue.Current.PID}) for {BaseTimeSlice} ticks (previous: {previous.Name} ({previous.PID}))");
 
         if (previous != runQueue.Current)
         {

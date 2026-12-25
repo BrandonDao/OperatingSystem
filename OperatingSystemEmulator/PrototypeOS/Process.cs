@@ -12,13 +12,15 @@ public enum ProcessStatus
 
 public struct PID(ushort value)
 {
-    private ushort value = value;
+    private readonly ushort value = value;
 
     public static implicit operator ushort(PID pid) => pid.value;
 
     public static explicit operator PID(ushort value) => new(value);
 
-    public static PID operator++(PID pid) => (PID)pid.value++;
+    public static PID operator++(PID pid) => new((ushort)(pid.value + 1));
+
+    public override string ToString() => value.ToString();
 }
 
 [DebuggerDisplay("PID: {PID}, {Status}")]

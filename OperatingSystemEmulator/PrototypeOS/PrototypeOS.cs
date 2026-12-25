@@ -19,6 +19,15 @@ public partial class OperatingSystem : IOperatingSystem
 
     private static PID nextPID = (PID)0;
 
+    private readonly List<Process> processes = [];
+
+    /// <summary>
+    /// Every process created since boot, including the ones that have exited.
+    /// Only meant for displaying the state of the system.
+    /// </summary>
+    public IReadOnlyList<Process> Processes => processes;
+    public Process CurrentProcess => RunQueue.Current;
+
     public Hardware Hardware { get; }
 
     // FLATMEM-style
@@ -43,22 +52,24 @@ public partial class OperatingSystem : IOperatingSystem
     {
         byte[] program = File.ReadAllBytes(programFilepath);
         PID pid = GeneratePID();
-        return new(pid, parentPID: pid, processName, program);
+        Process process = new(pid, parentPID: pid, processName, program);
+        processes.Add(process);
+        return process;
     }
 
     public void Boot()
     {
-        Process magicShellProcess = MagicallyGetProcess(Config.MagicShellProgramPath, "magic_shell");
+        Process shellProcess = MagicallyGetProcess(Config.ShellProgramPath, "shell");
 
         Hardware.AddI(rDestination: GPR.x1, rSource: GPR.x0, immediate: 0xBDA0); // set x1 = 0xBDA0
         Hardware.CSRReadWrite(rDestination: GPR.x0, GPR.x1, CSR.EVec); // set EVec = x1
         Hardware.AddI(rDestination: GPR.x1, rSource: GPR.x0, immediate: 0); // clear x1
 
-        IRunQueue runQueue = RRRunQueue.Create(magicShellProcess);
+        IRunQueue runQueue = RRRunQueue.Create(shellProcess);
         IScheduler scheduler = Schedulers.Scheduler.Create(Hardware, runQueue);
         dependencies = new BootedDependencies(runQueue, scheduler);
 
-        debugLogger.Log("Created scheduler with magic shell process");
+        debugLogger.Log("Created scheduler with shell process");
 
         Scheduler.Schedule();
     }
@@ -94,8 +105,8 @@ public partial class OperatingSystem : IOperatingSystem
         }
         if (RunQueue.Current.Status == ProcessStatus.Stopped)
         {
-            debugLogger.Log($"Removing stopped process {RunQueue.Current.Name} ({RunQueue.Current.PID}) from run queue");
-            RunQueue.Remove(RunQueue.Current);
+            // Schedule() doesn't put stopped processes back in the run queue
+            debugLogger.Log($"Process {RunQueue.Current.Name} ({RunQueue.Current.PID}) exited");
         }
 
         Scheduler.Schedule();
@@ -113,8 +124,8 @@ public partial class OperatingSystem : IOperatingSystem
             case SyscallID.Exit:
                 KillCurrentProcess();
                 break;
-            case SyscallID.RunMagicProcess:
-                RunMagicProcess();
+            case SyscallID.SpawnCounter:
+                SpawnCounter();
                 break;
             default:
                 throw new NotImplementedException();
@@ -127,9 +138,10 @@ public partial class OperatingSystem : IOperatingSystem
         RunQueue.Current.NeedsReschedule = true;
     }
 
-    private void RunMagicProcess()
+    // magic: programs should be picked by the caller (exec) rather than having their own syscall
+    private void SpawnCounter()
     {
-        Process testProcess = MagicallyGetProcess(Config.TestProgramPath, "test_process");
-        Scheduler.AddProcess(testProcess);
+        Process counterProcess = MagicallyGetProcess(Config.CounterProgramPath, "counter");
+        Scheduler.AddProcess(counterProcess);
     }
 }

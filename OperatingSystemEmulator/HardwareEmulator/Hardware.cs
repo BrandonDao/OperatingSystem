@@ -76,7 +76,11 @@ public partial class Hardware
         CPU.Registers[CSR.ECause] = (uint)cause;
         hardwareLogger.Log($"Exception triggered: {cause}");
 
-        CPU.Registers[CSR.EPC] = CPU.Registers.PC - Constants.InstructionSize; // Point EPC to the instruction at the time of the exception
+        // Exceptions come from the instruction that was just fetched, and PC has already moved past it.
+        // Timer interrupts arrive between instructions, so PC already points to the one to resume at.
+        CPU.Registers[CSR.EPC] = cause == ExceptionCause.TimerInterrupt
+            ? CPU.Registers.PC
+            : CPU.Registers.PC - Constants.InstructionSize;
         CPU.Registers.PC = CPU.Registers[CSR.EVec];
 
         OS.HandleException();

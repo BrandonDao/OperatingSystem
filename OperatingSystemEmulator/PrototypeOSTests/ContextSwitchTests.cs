@@ -12,16 +12,10 @@ public class ContextSwitchTests
 {
     private static Hardware CreateHardware() => new(new DummyLogOutput());
 
-    /// <summary>
-    /// <see cref="RRRunQueue.Create"/> leaves the initial process both as <c>Current</c> and in the
-    /// queue, so the first <c>Schedule()</c> re-selects it and does not context switch. Burn that
-    /// call here so the tests below start from a settled queue.
-    /// </summary>
-    private static IScheduler CreateSettledScheduler(Hardware hardware, IRunQueue runQueue, Process next)
+    private static IScheduler CreateScheduler(Hardware hardware, IRunQueue runQueue, Process next)
     {
         IScheduler scheduler = Scheduler.Create(hardware, runQueue);
         scheduler.AddProcess(next);
-        scheduler.Schedule();
         return scheduler;
     }
 
@@ -154,7 +148,7 @@ public class ContextSwitchTests
         second.SavedContext[CSR.EPC] = 0x80;
 
         IRunQueue runQueue = RRRunQueue.Create(first);
-        IScheduler scheduler = CreateSettledScheduler(hardware, runQueue, second);
+        IScheduler scheduler = CreateScheduler(hardware, runQueue, second);
 
         hardware.CPU.Registers[GPR.x10] = 111;
         hardware.CPU.Registers[CSR.EPC] = 0x40;
@@ -178,7 +172,7 @@ public class ContextSwitchTests
         Process second = new((PID)2, (PID)2, "second", []);
 
         IRunQueue runQueue = RRRunQueue.Create(first);
-        IScheduler scheduler = CreateSettledScheduler(hardware, runQueue, second);
+        IScheduler scheduler = CreateScheduler(hardware, runQueue, second);
 
         hardware.CPU.Registers[GPR.x10] = 111;
         scheduler.Schedule();

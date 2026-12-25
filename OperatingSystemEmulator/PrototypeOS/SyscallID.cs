@@ -3,5 +3,5 @@ namespace PrototypeOS;
 public enum SyscallID
 {
     Exit = 0x01,
-    RunMagicProcess = 0x02
+    SpawnCounter = 0x02
 }
