@@ -14,4 +14,8 @@
     <ProjectReference Include="..\PrototypeOS\PrototypeOS.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Update="Programs\build\*.bin" CopyToOutputDirectory="PreserveNewest" TargetPath="Programs\%(Filename)%(Extension)" />
+  </ItemGroup>
+
 </Project>

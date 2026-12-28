@@ -17,6 +17,7 @@ public partial class Hardware
                 switch (funct12)
                 {
                     case Funct12.ECALL:
+                        CPU.DebugLogger.Log("ECALL: Requesting a system call");
                         TriggerException(ExceptionCause.SysCall);
                         break;
 

@@ -1,115 +1,83 @@
-﻿// using System.Reflection;
-// using System.Runtime.Loader;
+using System.Text;
 using HardwareEmulator;
 using HardwareEmulator.Utility.DebugLoggers;
 using PrototypeOS;
 
 namespace TestConsole;
 
-internal class ConsoleLogOutput : ILogOutput
-{
-    public void Log(DebugLog log)
-    {
-        Console.Write(log.Header);
-
-        Console.ForegroundColor = log.Source switch
-        {
-            "CPU" => ConsoleColor.Yellow,
-            "Hardware" => ConsoleColor.Green,
-            "OS" => ConsoleColor.Cyan,
-            "Scheduler" => ConsoleColor.Blue,
-            _ => ConsoleColor.White,
-        };
-
-        Console.WriteLine(log.Message);
-        Console.ForegroundColor = ConsoleColor.White;
-    }
-}
-
 internal class Program
 {
-    static void Main()
+    // Keep going for a bit once the counters are done, to show that the shell is still being scheduled
+    private const int TicksAfterLastExit = 10;
+
+    private static void Main(string[] args)
     {
-        Hardware hardware = new(new ConsoleLogOutput());
-        IOperatingSystem operatingSystem = PrototypeOS.OperatingSystem.Create(hardware);
+        bool isTerminalUsable = !Console.IsOutputRedirected
+            && Console.WindowWidth >= Dashboard.Width
+            && Console.WindowHeight >= Dashboard.Height;
 
-        hardware.LoadOperatingSystem(operatingSystem);
-
-        while (true)
+        if (args.Contains("--log") || !isTerminalUsable)
         {
-            hardware.TickClock();
-            Thread.Sleep(50);
+            RunWithLog();
         }
-
-        // string operatingSystemAssemblyPath = Path.GetFullPath(
-        //     Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "OperatingSystem", "bin", "Debug", "net10.0", "OperatingSystem.dll"));
-
-        // Hardware hardware = new(new ConsoleLogOutput());
-        // IOperatingSystem operatingSystem = LoadOperatingSystem(hardware, operatingSystemAssemblyPath);
-
-        // hardware.LoadOperatingSystem(operatingSystem);
-        // Console.WriteLine($"Loaded OS: {operatingSystem.GetType().FullName}");
-
-        // byte[] testProgram1 = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "Programs", "build", "Test.bin"));
-        // byte[] testProgram2 = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "Programs", "build", "Test2.bin"));
-
-        // // More magic:
-        // hardware.OS?.SpawnProcess(testProgram1);
-        // hardware.OS?.SpawnProcess(testProgram2);
-
-        // while (true)
-        // {
-        //     hardware.ExecuteInstruction();
-        // }
+        else
+        {
+            RunWithDashboard();
+        }
     }
 
-    // private static IOperatingSystem LoadOperatingSystem(Hardware hardware, string operatingSystemAssemblyPath, string? operatingSystemTypeName = null)
-    // {
-    //     if (string.IsNullOrWhiteSpace(operatingSystemAssemblyPath))
-    //     {
-    //         throw new ArgumentException("An operating system assembly path is required.", nameof(operatingSystemAssemblyPath));
-    //     }
+    private static void RunWithLog()
+        => Run(new ConsoleLogOutput(), millisecondsPerTick: 50, onBoot: (_, _) => { }, onTick: _ => { });
 
-    //     string fullPath = Path.GetFullPath(operatingSystemAssemblyPath);
+    private static void RunWithDashboard()
+    {
+        Dashboard dashboard = new();
 
-    //     if (!File.Exists(fullPath))
-    //     {
-    //         throw new FileNotFoundException("The operating system assembly could not be found.", fullPath);
-    //     }
+        Console.OutputEncoding = Encoding.UTF8;
+        Console.CursorVisible = false;
+        Console.Clear();
 
-    //     Assembly assembly = AssemblyLoadContext.Default.LoadFromAssemblyPath(fullPath);
+        try
+        {
+            Run(dashboard, millisecondsPerTick: 200, dashboard.Attach, onTick: isDone => dashboard.Update(
+                isDone ? "Both counters reached 5 and exited. Run with --log to see every step." : ""));
+        }
+        finally
+        {
+            Console.ResetColor();
+            Console.CursorVisible = true;
+            Console.SetCursorPosition(0, Dashboard.Height - 1);
+            Console.WriteLine();
+        }
+    }
 
-    //     Type operatingSystemType = assembly
-    //         .GetTypes()
-    //         .SingleOrDefault(type =>
-    //             typeof(IOperatingSystem).IsAssignableFrom(type)
-    //             && !type.IsAbstract
-    //             && !type.IsInterface
-    //             && (operatingSystemTypeName is null
-    //                 || string.Equals(type.FullName, operatingSystemTypeName, StringComparison.Ordinal)
-    //                 || string.Equals(type.Name, operatingSystemTypeName, StringComparison.Ordinal)))
-    //         ?? throw new InvalidOperationException($"No concrete type implementing {nameof(IOperatingSystem)} was found in '{fullPath}'.");
+    private static void Run(
+        ILogOutput logOutput,
+        int millisecondsPerTick,
+        Action<Hardware, PrototypeOS.OperatingSystem> onBoot,
+        Action<bool> onTick)
+    {
+        Hardware hardware = new(logOutput);
+        PrototypeOS.OperatingSystem operatingSystem = (PrototypeOS.OperatingSystem)PrototypeOS.OperatingSystem.Create(hardware);
 
-    //     // Find a static Create(...) method
-    //     MethodInfo? createMethod = operatingSystemType
-    // .GetMethods(BindingFlags.Public | BindingFlags.Static)
-    // .SingleOrDefault(m =>
-    //     m.Name == "Create"
-    //     && typeof(IOperatingSystem).IsAssignableFrom(m.ReturnType))
-    // ?? throw new InvalidOperationException($"Type '{operatingSystemType.FullName}' does not define a suitable static Create method.");
+        hardware.LoadOperatingSystem(operatingSystem);
+        onBoot(hardware, operatingSystem);
 
-    //     // Prepare arguments for Create(...)
-    //     object?[] args = [hardware];
+        int ticksLeft = TicksAfterLastExit;
+        while (ticksLeft > 0)
+        {
+            hardware.TickClock();
 
-    //     // Invoke Create(...)
-    //     object? result = createMethod.Invoke(null, args);
+            // The first process is the shell, which never exits
+            bool isDone = operatingSystem.Processes.Count > 1
+                && operatingSystem.Processes.Skip(1).All(process => process.Status == ProcessStatus.Stopped);
+            if (isDone)
+            {
+                ticksLeft--;
+            }
 
-    //     if (result is not IOperatingSystem operatingSystem)
-    //     {
-    //         throw new InvalidOperationException(
-    //             $"Static Create method on '{operatingSystemType.FullName}' did not return an {nameof(IOperatingSystem)}.");
-    //     }
-
-    //     return operatingSystem;
-    // }
+            onTick(isDone);
+            Thread.Sleep(millisecondsPerTick);
+        }
+    }
 }

@@ -8,7 +8,6 @@ public class RRRunQueue : IRunQueue
     {
         Current = initialProcess;
         linkedList = new LinkedList<Process>();
-        linkedList.AddLast(initialProcess);
     }
 
     public int Count => linkedList.Count;
