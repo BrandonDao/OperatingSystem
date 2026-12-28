@@ -26,16 +26,7 @@ This version of the OS was intended as a place to prototype ideas in a language 
 
 ---
 
-## How It Fits Together
-
-```mermaid
-flowchart LR
-    source["My program<br/>(assembly code)"] --> assembler["Assembler"]
-    assembler --> binary["Machine code"]
-    binary --> cpu["Simulated CPU"]
-    cpu -- "timer interrupts<br/>and system calls" --> os["Operating system"]
-    os -- "picks which program<br/>runs next" --> cpu
-```
+## What Works So Far
 
 | Part | What it does | Status |
 | :--- | :--- | :--- |
