@@ -1,26 +1,32 @@
-# A small operating system and the computer it runs on
+# A Small Operating System & Simulated Computer
 
-I wrote a simulated computer, an operating system that runs on it, and an assembler that turns my own programs into machine code for it. Everything here is written from scratch in C#.
+I'm building my own operating system (OS) from scratch, using C#. The OS runs on simulated hardware that I also built, modeled on RISC-V *(a commercially used instruction set)*. There's also an assembler that turns programs into machine code that the OS can manage.
 
-![Terminal recording: a shell and two counter programs take turns on one CPU until both counters reach 5 and exit](.docs/images/demo.gif)
+![Terminal recording: a shell and two programs (they count to 5) take turns on one CPU until both counters reach 5 and exit](.docs/images/demo.gif)
 
-### What you're looking at
-
-Three programs are sharing one processor, which can only do one thing at a time. The operating system makes that work by switching between them:
+Above is a small demo of the OS working, slowed down so that it's easy to follow. The CPU can only do one thing at a time, but the OS switches between three programs so quickly that it feels like they're running at the same time (from a user's perspective).
 
 1. Every 5 clock ticks, a timer interrupts whichever program is running.
 2. The operating system saves everything that program was working on.
-3. It restores the next program exactly where that one left off, and lets it run.
+3. Based on a scheduling policy, the OS picks the next program, restores it, and has it continue running where it left off.
 
-The colored blocks show whose turn it is. The yellow and purple programs are each counting to 5, and their counts are in the `x1` column. Both use the same physical registers *(the processor's tiny built-in storage)*, but neither one ever disturbs the other's count. When a program finishes, it asks the operating system to close it.
+The colored blocks represent which program is running. The yellow & purple programs count to 5 *(shown in the `x1` column)* using the same physical registers (the CPU's built-in storage), but neither interferes with the other's count. When a program finishes, it asks the operating system to close it.
 
-### Why I built this
+### Why I Built This
 
-<!-- TODO(Brandon): 2-4 sentences in your own words. What made you want to build an OS? What was the hardest part, or the thing you understand now that you didn't before? -->
+This is the most recent project in my series of educational projects on computer architecture. Previously, I designed [my own computer](https://github.com/BrandonDao/DigitalLogic) and [the instruction set](https://github.com/BrandonDao/DigitalLogic#custom-instruction-set-architecture-overview) that it runs. From those projects, I knew that a CPU can only do one thing at a time. But somehow, operating systems enable multiple programs to run "at the same time" without them interfering with each other. Understanding how that works was the main motivation for this project.
+
+Along the way, I realized that an OS can't do this alone -- the hardware has to be built to support it. The CPU can't run the OS at the same time it runs a program, so the OS relies on the CPU to interrupt that program and hand over control. That's what the timer in the demo is for. The hardware portions of my previous projects weren't designed with that in mind, so figuring out how the CPU and OS pass control back and forth was new to me.
+
+The hardest part to understand (so far) was memory virtualization, which lets each program act like it has the memory to itself. Two programs can both save something at "address 100," and it ends up in two different places, because the OS and the hardware work together to translate each address. I've built early versions of some of the pieces, but they aren't connected to the running OS yet. That's next, along with security features.
+
+### What's Next
+
+This version of the OS was intended as a place to prototype ideas in a language I already know well (C#). The long-term goal is to write a bootable operating system in C that runs on an emulated RISC-V machine in QEMU. I also plan to connect [my compiler](https://github.com/BrandonDao/Compiler) once it can compile from my custom language to RISC-V machine code.
 
 ---
 
-## How it fits together
+## How It Fits Together
 
 ```mermaid
 flowchart LR
@@ -45,7 +51,7 @@ There are 121 automated tests covering these parts.
 
 ---
 
-## Try it
+## Try It
 
 Install the [.NET 10 SDK](https://dotnet.microsoft.com/download), then run this from the root of the repo:
 
@@ -57,44 +63,48 @@ It needs a terminal that's at least 80 columns by 24 rows. Add `-- --log` to the
 
 ---
 
-## Technical details
+## Technical Details
 
-### CPU and instruction set
+### CPU and Instruction Set
 
-The machine is 32-bit and closely modeled on RISC-V (RV32I). It runs five instructions so far: `ADDI`, `BNE`, `ECALL`, `WFI`, and `CSRRW`. This is the whole counter program from the demo, next to what the assembler produces for it:
+The OS runs on a 32-bit simulated machine, closely modeled on RISC-V (RV32I). It only runs a few instructions *(`ADDI`, `BNE`, `ECALL`, `WFI`, and `CSRRW`)*, but that's enough to run the counter demo. Below are the counter program's assembly instructions *(what I wrote)*, the machine code *(the same program in a form that the machine can read)*, and what each instruction does.
 
 | Assembly | Machine code | Meaning |
 | :--- | :--- | :--- |
-| `ADDI x1 x0 0` | `00000093` | Start counting at 0 |
-| `ADDI x2 x0 5` | `00500113` | Stop at 5 |
-| `ADDI x1 x1 1` | `00108093` | Add 1 to the count |
-| `BNE x1 x2 #loop` | `FE209EE3` | If the count isn't 5 yet, go back a step |
-| `ADDI x17 x0 1` | `00100893` | Choose the "exit" system call |
-| `ECALL` | `00000073` | Ask the operating system to run it |
+| `ADDI x1 x0 0` | `0x00000093` | Start the count at `0` |
+| `ADDI x2 x0 5` | `0x00500113` | Save `5` as the stopping point |
+| `ADDI x1 x1 1` | `0x00108093` | Add `1` to the count |
+| `BNE x1 x2 #loop` | `0xFE209EE3` | If the count isn't `5` yet, go back a step |
+| `ADDI x17 x0 1` | `0x00100893` | Choose the "exit" system call |
+| `ECALL` | `0x00000073` | Ask the operating system to run it |
 
-These six match real RISC-V encodings. `WFI` and the control register numbers don't, so this isn't a compatible RISC-V machine.
+These six match real RISC-V encodings, but `WFI` *(wait for interrupt)* and the control register IDs don't, so this isn't a compatible RISC-V machine.
 
-### Operating system
+### Operating System
 
 * **Traps:** system calls and timer interrupts both stop the program and enter the OS through a single handler. A system call resumes *after* the instruction that made it, while a timer interrupt resumes *at* the instruction that hadn't run yet.
 * **Context switching:** the program counter, registers, and per-process control registers are copied into a block of bytes owned by the outgoing process, then loaded from the incoming one's.
 * **Scheduling:** preemptive round-robin with a 5-tick time slice. The scheduler and run queue are behind interfaces so that other policies can be swapped in.
 * **Buddy allocator:** keeps a list of free blocks for each block size, and uses one bit per pair of buddies to know when two halves can be merged.
 
-### Known limitations
+### Known Limitations
 
-* Programs run from their own byte arrays rather than from the emulated memory, and there are no load or store instructions yet.
-* Immediates can't be negative. `BEQ` can be assembled, but the CPU doesn't run it yet.
-* There's no separation between user mode and kernel mode. The OS itself is C# code that the emulator calls into, not machine code running on the emulated CPU.
-* The buddy allocator can only track 16 of its smallest blocks, and page numbers are too small to cover the full 1 GB of memory.
-* The page table is looked up by physical page rather than virtual page, so it can't translate addresses yet.
-* The shell in the demo isn't interactive. It's a small program that starts the two counters and then waits.
+* Memory:
+    * Programs aren't loaded into memory yet -- they run from their own byte arrays, and can't read or write memory.
+    * Page numbers are too small to cover the full 1 GB of memory, and the buddy allocator can only track 16 of its smallest blocks.
+* Security:
+    * There's no separation between user and kernel modes.
+    * Page table lookup happens via physical page numbers *(not virtual)*, so there's no address translation yet.
+* Interactivity: The shell in the demo doesn't support input or output. It just starts the two counters and waits.
+* Realism: The OS itself isn't machine code running on the simulated CPU. It's C# code that the emulator calls into.
 
-### Where things are
+Known bugs and planned features are tracked in the [open issues](https://github.com/BrandonDao/OperatingSystem/issues).
+
+### Where Things Are
 
 Everything is inside of `OperatingSystemEmulator/`:
 
-| Folder | Contents |
+| Directory | Contents |
 | :--- | :--- |
 | `HardwareEmulator/` | The CPU, registers, timer, and instruction execution |
 | `PrototypeOS/` | The operating system: boot, trap handling, processes, scheduling, and memory management |
@@ -104,7 +114,3 @@ Everything is inside of `OperatingSystemEmulator/`:
 | `HardwareEmulatorTests/`, `PrototypeOSTests/` | Automated tests |
 
 My notes on operating system design are in [`.docs/Notes.md`](.docs/Notes.md).
-
-### What's next
-
-This version is a place to prototype ideas in a language I already know well. The long-term goal is to write a bootable operating system in C that runs on an emulated RISC-V machine in QEMU.
